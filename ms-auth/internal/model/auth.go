@@ -1,0 +1,35 @@
+package model
+
+type RegisterRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required,min=6"`
+	Name     string `json:"name" binding:"required"`
+	Role     string `json:"role" binding:"omitempty,oneof=customer agent admin super_admin"`
+}
+
+type LoginRequest struct {
+	Email    string `json:"email" binding:"required,email"`
+	Password string `json:"password" binding:"required"`
+}
+
+type AuthResponse struct {
+	Token string      `json:"token"`
+	User  interface{} `json:"user"`
+}
+
+type CreateUserRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Name     string `json:"name"`
+	Role     string `json:"role"` // customer, agent, admin, super_admin
+}
+
+type ValidateUserRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+type ValidateUserResponse struct {
+	Valid bool        `json:"valid"`
+	User  interface{} `json:"user,omitempty"`
+}

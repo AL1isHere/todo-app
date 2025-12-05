@@ -1,0 +1,528 @@
+MASTER PLAN
+ENTERPRISE TICKETING SYSTEM
+Durasi: 24 November 2024 - Mei 2025 (6 Bulan)​
+Metodologi: Agile Scrum​
+Architecture: Microservices (Polyrepo)
+
+I. Tech Stack & Architecture
+●​
+●​
+●​
+●​
+●​
+●​
+
+Backend: Golang 1.22+ (Framework: Gin).
+Database: PostgreSQL (Per-Service Schema) & Redis (Caching/Session).
+Frontend Web: React.js (Vite), TypeScript, Tailwind CSS, Shadcn UI.
+Mobile App: Flutter.
+Infrastructure: Nginx (Gateway), Docker Compose, RESTful API.
+Repository Strategy: Polyrepo (1 Service = 1 Git Repository).
+
+II. Komposisi & Pembagian Tim (9 Orang)
+1. Backend Team (3 Orang) - The Engine (Golang)
+●​ Damar (Infra & Core): Fokus pada Repo Gateway, Docker Environment, dan
+Service Tiket Utama.
+●​ Abiel (Auth & Security): Fokus pada Repo Auth Service (Login/Register) dan
+Security Middleware.
+●​ Arifin (User & Automation): Fokus pada Repo User Service dan Service
+Notifikasi/SLA.
+2. Web Team (3 Orang) - The Dashboard (React)
+●​ Riski (Web Lead): Set up Arsitektur Frontend (Axios Interceptor, Auth Context),
+Review Code.
+●​ Fikri (Admin Module): Fokus pada halaman Admin, Master Data, dan Reporting.
+●​ Satrio (Agent Module): Fokus pada interaksi Tiket (Chat, Detail) dan Workspace
+Agent.
+3. Mobile Team (1 Orang) - The User Interface (Flutter)
+●​ Deny: Fokus penuh pada aplikasi pelapor (End-User) Android/iOS.
+4. Support Team (2 Orang)
+●​ Riana (Admin & Tech Writer): Scrum Master, Dokumentasi API Contract, Notulen
+Meeting.
+●​ Bagas (SQA): API Automation Testing (Postman per-service) dan Functional
+Testing.
+
+III. Requirement Fitur Lengkap (Backlog)
+A. Modul User (Mobile & Web)
+●​ Auth: Login, Register, Lupa Password, Edit Profil.
+●​ Create Ticket: Form input (Subject, Kategori, Desc, Upload Foto).
+●​ My Tickets: List tiket yang pernah dibuat & Statusnya (Open/Done).
+●​ Interaction: Chat dengan Agent di dalam tiket, Beri Rating setelah closed.
+B. Modul Agent (Web Only)
+●​ Workspace: Inbox ticket (Queue), Filter (By Priority/Date), Search.
+●​ Ticket Action:
+○​ Ambil Tiket (Self-assign).
+○​ Lempar Tiket (Re-assign).
+○​ Ubah Status (Open -> In Progress -> Resolved).
+○​ Ubah Prioritas.
+●​ Communication: Reply ke User, Internal Note (Catatan rahasia sesama agent).
+C. Modul Admin/Manager (Web Only)
+●​ Master Data: Manage Users, Categories, Departments, Priorities.
+●​ SLA Config: Setting jam kerja kantor & target waktu penyelesaian.
+●​ Reporting: Dashboard Statistik (Pie/Bar Chart), Export Excel.
+D. System Logic (Backend Microservices)
+●​ API Gateway: Routing traffic dan validasi token awal.
+●​ SLA Engine: Kalkulasi Due Date otomatis (Service terpisah).
+●​ Auto-Rules: Auto-close tiket jika user tidak merespon > 3 hari.
+●​ Notifications: Email & Push Notification trigger (Async).
+
+IV. Agile Roadmap (Sprint Breakdown)
+FASE 1: FONDASI & IDENTITAS (Bulan 1)
+Goal: Infrastruktur Microservices siap, Auth & Master Data berjalan.
+Sprint
+
+Backend (Golang - Gin)
+
+Web (React + Vite)
+
+Mobile (Flutter)
+
+1
+
+Setup Polyrepo (Gateway,
+Auth, User).
+
+Setup Vite + React
+Router.
+
+Setup Project.
+
+Setup Docker Compose
+(DB + Redis).
+API: Auth (Login/Register).
+
+Setup Axios
+Interceptor.
+Halaman Login &
+Layout Utama.
+
+Setup Network
+Layer (Dio).
+Login Screen &
+Splash Screen.
+
+2
+
+API: Get Profile (/me).
+
+Halaman Admin:
+Manage Master Data.
+
+Integrasi API
+Login.
+
+Halaman Admin:
+Manage Users.
+
+Simpan Token
+(Secure Storage).
+
+Halaman Profile.
+
+Halaman Profile.
+
+API: CRUD Master Data.
+API: Manage Users
+(CRUD).
+
+FASE 2: ALUR UTAMA / MVP (Bulan 2)
+Goal: User bisa lapor, Agent bisa balas (Basic Flow).
+Sprint
+
+Backend (Golang Gin)
+
+Web (React + Vite)
+
+Mobile (Flutter)
+
+3
+
+Init Repo
+ticket-service.
+
+Integrasi React
+Query.
+
+Integrasi API Create
+Ticket.
+
+API: List Ticket
+(Filter/Sort).
+
+Halaman List Tiket
+(Table).
+
+List Tiket User (History).
+
+API: Create Ticket
+Basics.
+
+Form Create Ticket.
+
+API: Detail Ticket.
+
+Halaman Detail
+Tiket.
+
+4
+
+API: Post Comment &
+Reply.
+API: Upload File
+(Multipart).
+
+Detail Tiket View.
+Fitur Chat User.
+
+Fitur Chat/Reply UI.
+Tab "Internal Note".
+
+Upload Foto dr
+Galeri/Kamera.
+
+FASE 3: KECERDASAN SISTEM / SLA (Bulan 3)
+Goal: Sistem punya target waktu & notifikasi.
+Sprint
+
+Backend (Golang Gin)
+
+Web (React + Vite)
+
+Mobile (Flutter)
+
+5
+
+Init Repo
+notification-service.
+
+Komponen Timer "Sisa
+Waktu".
+
+Push Notification
+Integration (Firebase).
+
+Logic SLA: Hitung
+Due Date.
+
+Label "Overdue"
+(Merah).
+
+Background Job: Cek
+Overdue.
+
+Halaman Config SLA.
+
+API: Dashboard Stats
+(Counter).
+
+Dashboard Home
+(Summary Widget).
+
+Email Sender
+Service.
+
+Notifikasi In-App
+(Lonceng).
+
+6
+
+Handling Notifikasi
+masuk (Deep link).
+
+Audit Log Recording.
+
+FASE 4: REPORTING & OPTIMASI (Bulan 4)
+Goal: Data bisa dianalisa manajer.
+Sprint
+
+Backend (Golang Gin)
+
+Web (React + Vite)
+
+Mobile (Flutter)
+
+7
+
+API: Advanced
+Reporting.
+
+Halaman Analytics
+(Recharts).
+
+Filter Pencarian
+Lanjutan.
+
+Export Service (Excel).
+
+Fitur Export Data.
+Filter Lanjutan.
+
+8
+
+Redis Cache: Master
+Data & Session.
+
+Optimasi Re-render
+React.
+
+Auto-Close Job.
+
+Polling Data (Auto
+refresh).
+
+Offline Mode support
+(Cache lokal).
+
+FASE 5: POLISHING & KEAMANAN (Bulan 5)
+Goal: User Experience mulus & Aman.
+Sprint
+
+Backend (Golang - Gin)
+
+Web (React + Vite)
+
+Mobile (Flutter)
+
+9
+
+API: Feedback/Rating.
+
+Modal Rating User.
+
+Fitur Beri Bintang
+(Rating).
+
+Rate Limiting
+(Middleware).
+
+Feedback View.
+
+Refactoring Code.
+
+Cross-browser Check.
+
+Database Indexing.
+
+Responsiveness
+Check.
+
+10
+
+Bug Fixing & UI
+Polish.
+
+FASE 6: TESTING & LAUNCH (Bulan 6)
+Goal: Siap Production.
+Sprint
+
+Backend (Golang Gin)
+
+Web (React + Vite)
+
+SQA & Ops
+
+11
+
+Load Testing (K6).
+
+Freeze Code.
+
+UAT (User Acceptance
+Test).
+
+Security Audit
+Internal.
+
+Final Bug Fixes.
+
+Setup Production
+Server.
+
+Build & Deploy
+Production.
+
+12
+
+Handover.
+
+Full Regression Test.
+Upload Play Store (jika
+perlu).
+Training User.
+
+V. Standar Teknis (Guidelines)
+1. Struktur Folder Backend
+repo-name/​
+├── cmd/​
+│
+└── api/​
+│
+└── main.go
+├── internal/​
+│
+├── handler/
+│
+├── service/
+│
+├── repository/
+│
+├── entity/
+│
+└── middleware/
+├── pkg/
+├── config/
+├── go.mod​
+└── Dockerfile
+
+# Entry point, Init Gin​
+# HTTP Handlers (Gin Context)​
+# Business Logic​
+# Database Queries​
+# Database Structs​
+# Auth Middleware​
+# Shared Utils (Response, Error)​
+# Load .env​
+
+2. Struktur Folder Frontend (React + Vite)
+src/​
+├── components/
+├── features/
+│
+├── auth/
+│
+├── tickets/
+│
+├── admin/
+│
+└── dashboard/
+├── services/
+├── store/
+└── routes/
+
+# Shared UI (Button, Input, Modal)​
+# MAIN MODULES​
+# Login Form, Hooks Auth​
+# TicketList, Detail, Form​
+# UserManagement, MasterData​
+# Charts, Widgets​
+# Axios Instance & API Calls​
+# Zustand (Global State)​
+# AppRoutes.tsx
+
+3. Aturan Main Tim (Rules of Engagement)
+1.​ API Contract First: Backend wajib setor draft JSON Response (Swagger/YAML) ke
+Riana sebelum coding logic, agar Frontend bisa kerja paralel pakai Mock Data.
+2.​ Polyrepo Discipline: Jangan import code antar-repo. Gunakan Library Shared (pkg)
+atau komunikasi via HTTP API.
+3.​ Git Flow:
+○​ main: Production-ready.
+○​ develop: Integration branch.
+○​ feature/nama-fitur: Branch kerja developer.
+
+1. Single Object Response (Get Detail / Update)
+Gunakan format ini untuk endpoint seperti GET /users/{id}, GET /tickets/{id}, atau update
+profile.
+{​
+"success": true,​
+"message": "Data retrieved successfully",​
+"data": {​
+"id": "550e8400-e29b-41d4-a716-446655440000",​
+"ticket_number": "TIK-202411-001",​
+"subject": "Printer Lantai 2 Macet",​
+"status": "OPEN",​
+"priority": "HIGH",​
+"created_at": "2024-11-25T14:30:00Z"​
+}​
+}
+
+2. Pagination Response (List Data)
+Gunakan format ini untuk semua endpoint yang menampilkan tabel/list (List Tickets, List
+Users).
+{​
+"success": true,​
+"message": "Ticket list retrieved successfully",​
+"data": {​
+"items": [​
+{​
+"id": "101",​
+"subject": "Wifi Mati",​
+"status": "OPEN"​
+},​
+{​
+"id": "102",​
+"subject": "Lupa Password",​
+"status": "CLOSED"​
+}​
+],​
+"meta": {​
+"current_page": 1,​
+"total_pages": 5,​
+"total_items": 45,​
+"limit": 10,​
+"has_next": true,​
+"has_prev": false​
+}​
+}​
+
+}
+
+3. Auth Response (Login)
+Response saat user berhasil login.
+{​
+"success": true,​
+"message": "Login successful",​
+"data": {​
+"access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",​
+"refresh_token": "dGhpcyBpcyBhIHJlZnJlc2ggdG9rZW4...",​
+"expires_in": 3600,​
+"user": {​
+"id": "u-123",​
+"full_name": "Budi Santoso",​
+"role": "AGENT",​
+"avatar_url": "https://cdn.example.com/avatar.jpg"​
+}​
+}​
+}
+
+4. Auth Response (Register)
+Response minimalis saat user baru mendaftar.
+{​
+"success": true,​
+"message": "Registration successful. Please login.",​
+"data": {​
+"user_id": "u-123",​
+"email": "budi@example.com",​
+"created_at": "2024-11-26T09:00:00Z"​
+}​
+}
+
+5. Error Response (General)
+Gunakan format ini untuk 400 Bad Request, 401 Unauthorized, 404 Not Found, atau 500
+Server Error.
+{​
+"success": false,​
+"message": "Invalid email or password",​
+"data": null​
+}
+
+Variasi Error Validasi (422 Unprocessable Entity):
+Jika butuh detail field mana yang salah.
+{​
+"success": false,​
+"message": "Validation failed",​
+"data": {​
+"errors": [​
+{​
+"field": "email",​
+"message": "Email format is invalid"​
+},​
+{​
+"field": "password",​
+"message": "Password must be at least 8 characters"​
+}​
+]​
+}​
+}
+
+– Dokumen ini dapat berubah sesuai kesepakatan bersama –
+
+

@@ -1,0 +1,192 @@
+basePath: /
+definitions:
+  model.CreateUserRequest:
+    properties:
+      email:
+        type: string
+      name:
+        type: string
+      password:
+        minLength: 6
+        type: string
+      role:
+        enum:
+        - customer
+        - agent
+        - admin
+        - super_admin
+        type: string
+    required:
+    - email
+    - name
+    - password
+    type: object
+  model.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      role:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.ValidateUserRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  model.ValidateUserResponse:
+    properties:
+      user:
+        $ref: '#/definitions/model.User'
+      valid:
+        type: boolean
+    type: object
+host: localhost:8081
+info:
+  contact:
+    email: arifin@example.com
+    name: Arifin (Backend Team)
+  description: User data management microservice for Enterprise Ticketing System
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: User Management Service API
+  version: "1.0"
+paths:
+  /internal/users:
+    post:
+      consumes:
+      - application/json
+      description: Create a new user (internal service call)
+      parameters:
+      - description: Create user request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.CreateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: User created successfully
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - InternalToken: []
+      summary: Create new user
+      tags:
+      - Internal
+  /internal/users/validate:
+    post:
+      consumes:
+      - application/json
+      description: Validate user email and password (internal service call)
+      parameters:
+      - description: Validate user request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/model.ValidateUserRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Validation result
+          schema:
+            $ref: '#/definitions/model.ValidateUserResponse'
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal server error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - InternalToken: []
+      summary: Validate user credentials
+      tags:
+      - Internal
+  /users/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get user information by ID (requires JWT authentication)
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User data
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: Bad request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: User not found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Get user by ID
+      tags:
+      - Users
+schemes:
+- http
+- https
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+  InternalToken:
+    description: Internal service-to-service token
+    in: header
+    name: X-Internal-Token
+    type: apiKey
+swagger: "2.0"
