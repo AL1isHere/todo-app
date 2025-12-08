@@ -54,8 +54,14 @@ func JWTAuth(jwtSecret string) gin.HandlerFunc {
 
 		// Extract claims
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			c.Set("user_id", claims["id"])
+			// Convert user_id from float64 to int
+			if userID, ok := claims["user_id"].(float64); ok {
+				c.Set("user_id", int(userID))
+			}
 			c.Set("user_email", claims["email"])
+			if role, ok := claims["role"].(string); ok {
+				c.Set("user_role", role)
+			}
 		}
 
 		c.Next()
@@ -100,7 +106,7 @@ func JWTAuthWithRole(jwtSecret string, userRepo *repository.UserRepository, role
 			
 			// Get user ID and convert to int
 			var userID int
-			switch v := claims["id"].(type) {
+			switch v := claims["user_id"].(type) {
 			case float64:
 				userID = int(v)
 			case int:
