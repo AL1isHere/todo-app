@@ -103,6 +103,205 @@ func (h *UserHandler) GetUser(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"data": user})
 }
 
+// ChangeUserRole godoc
+// @Summary Change user role
+// @Description Change a user's role (super_admin only)
+// @Tags Users
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "User ID"
+// @Param request body model.ChangeUserRoleRequest true "New role ID"
+// @Success 200 {object} map[string]string
+// @Failure 400 {object} map[string]string
+// @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/{id}/role [put]
+func (h *UserHandler) ChangeUserRole(c *gin.Context) {
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		return
+	}
+
+	var req model.ChangeUserRoleRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err = h.service.ChangeUserRole(userID, req.RoleID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "user role updated successfully"})
+}
+
+// GetUserPermissions godoc
+// @Summary Get user permissions
+// @Description Get all permissions for a specific user (admin/super_admin only)
+// @Tags Users
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "User ID"
+// @Success 200 {object} map[string]interface{}
+// @Failure 400 {object} map[string]string
+// @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/{id}/permissions [get]
+func (h *UserHandler) GetUserPermissions(c *gin.Context) {
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		return
+	}
+
+	userWithPerms, err := h.service.GetUserWithPermissions(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": gin.H{
+			"user":        userWithPerms,
+			"permissions": userWithPerms.Permissions,
+			"total":       len(userWithPerms.Permissions),
+		},
+	})
+}
+
+// GetMyPermissions godoc
+// @Summary Get own permissions
+// @Description Get all permissions for the authenticated user
+// @Tags Users
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Failure 401 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/me/permissions [get]
+func (h *UserHandler) GetMyPermissions(c *gin.Context) {
+	// Get user ID from JWT context
+	userIDInterface, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user not authenticated"})
+		return
+	}
+
+	userID, ok := userIDInterface.(int)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid user id in token"})
+		return
+	}
+
+	userWithPerms, err := h.service.GetUserWithPermissions(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": gin.H{
+			"user":        userWithPerms,
+			"permissions": userWithPerms.Permissions,
+			"total":       len(userWithPerms.Permissions),
+		},
+	})
+}
+
+// UpdateUser godoc
+// @Summary Update user
+// @Description Update user information (admin/super_admin only)
+// @Tags Users
+// @Security BearerAuth
+// @Accept json
+// @Produce json
+// @Param id path int true "User ID"
+// @Param request body model.UpdateUserRequest true "Update user request"
+// @Success 200 {object} map[string]interface{}
+// @Failure 400 {object} map[string]string
+// @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/{id} [put]
+func (h *UserHandler) UpdateUser(c *gin.Context) {
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		return
+	}
+
+	var req model.UpdateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	user, err := h.service.UpdateUser(userID, &req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "user updated successfully",
+		"data":    user,
+	})
+}
+
+// GetMyProfile godoc
+// @Summary Get own profile
+// @Description Get authenticated user's profile information
+// @Tags Users
+// @Security BearerAuth
+// @Produce json
+// @Success 200 {object} map[string]interface{}
+// @Failure 401 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/me [get]
+func (h *UserHandler) GetMyProfile(c *gin.Context) {
+	// Get user ID from JWT context
+	userIDInterface, exists := c.Get("user_id")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "user not authenticated"})
+		return
+	}
+
+	userID, ok := userIDInterface.(int)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid user id in token"})
+		return
+	}
+
+	// Get user with role details
+	userWithRole, err := h.service.GetUserWithRole(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": gin.H{
+			"id":    userWithRole.ID,
+			"email": userWithRole.Email,
+			"name":  userWithRole.Name,
+			"role": gin.H{
+				"id":          userWithRole.Role.ID,
+				"name":        userWithRole.Role.Name,
+				"description": userWithRole.Role.Description,
+				"level":       userWithRole.Role.Level,
+			},
+			"created_at": userWithRole.CreatedAt,
+			"updated_at": userWithRole.UpdatedAt,
+		},
+	})
+}
+
 func (h *UserHandler) RegisterRoutes(r *gin.Engine, internalToken, jwtSecret string) {
 	// Internal routes (protected by internal token)
 	internal := r.Group("/internal")
@@ -117,5 +316,11 @@ func (h *UserHandler) RegisterRoutes(r *gin.Engine, internalToken, jwtSecret str
 	users.Use(middleware.JWTAuth(jwtSecret))
 	{
 		users.GET("/:id", h.GetUser)
+		users.PUT("/:id", h.UpdateUser)                 // Update user (admin/super_admin)
+		users.GET("/:id/permissions", h.GetUserPermissions) // Get user permissions (admin/super_admin)
+		users.GET("/me/permissions", h.GetMyPermissions)    // Get own permissions
+		
+		// Role management (super_admin only - will be protected by middleware in main.go)
+		users.PUT("/:id/role", h.ChangeUserRole) // Change user role (super_admin)
 	}
 }

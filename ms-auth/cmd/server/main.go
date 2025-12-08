@@ -78,7 +78,7 @@ func main() {
 	userClient := client.NewUserClient(userServiceURL, internalToken)
 	jwtService := jwt.NewJWTService(jwtSecret, expiresIn)
 	authService := service.NewAuthService(userClient, jwtService)
-	authHandler := handler.NewAuthHandler(authService, superAdminSecret)
+	authHandler := handler.NewAuthHandler(authService, superAdminSecret, jwtSecret)
 
 	// Setup Gin
 	r := gin.Default()

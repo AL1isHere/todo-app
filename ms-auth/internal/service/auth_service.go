@@ -74,8 +74,13 @@ func (s *AuthService) Register(req *model.RegisterRequest) (*model.AuthResponse,
 		return nil, errors.New("invalid user email")
 	}
 
-	// Generate JWT token
-	token, err := s.jwtService.GenerateToken(int(userID), email)
+	userRole, ok := userMap["role"].(string)
+	if !ok {
+		userRole = role // Use the role from request if not in response
+	}
+
+	// Generate JWT token with role
+	token, err := s.jwtService.GenerateToken(int(userID), email, userRole)
 	if err != nil {
 		return nil, err
 	}
@@ -118,8 +123,13 @@ func (s *AuthService) Login(req *model.LoginRequest) (*model.AuthResponse, error
 		return nil, errors.New("invalid user email")
 	}
 
-	// Generate JWT token
-	token, err := s.jwtService.GenerateToken(int(userID), email)
+	userRole, ok := userMap["role"].(string)
+	if !ok {
+		userRole = "customer" // Default to customer if role not found
+	}
+
+	// Generate JWT token with role
+	token, err := s.jwtService.GenerateToken(int(userID), email, userRole)
 	if err != nil {
 		return nil, err
 	}
@@ -161,8 +171,8 @@ func (s *AuthService) RegisterSuperAdmin(req *model.RegisterRequest) (*model.Aut
 		return nil, errors.New("invalid user email")
 	}
 
-	// Generate JWT token
-	token, err := s.jwtService.GenerateToken(int(userID), email)
+	// Generate JWT token with super_admin role
+	token, err := s.jwtService.GenerateToken(int(userID), email, "super_admin")
 	if err != nil {
 		return nil, err
 	}

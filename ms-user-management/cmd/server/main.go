@@ -4,6 +4,7 @@ import (
 	"log"
 	"ms-user-management/internal/config"
 	"ms-user-management/internal/handler"
+	"ms-user-management/internal/middleware"
 	"ms-user-management/internal/repository"
 	"ms-user-management/internal/service"
 	"os"
@@ -17,8 +18,8 @@ import (
 )
 
 // @title User Management Service API
-// @version 1.0
-// @description User data management microservice for Enterprise Ticketing System
+// @version 2.0
+// @description User data management microservice with RBAC for Enterprise Ticketing System
 // @termsOfService http://swagger.io/terms/
 
 // @contact.name Arifin (Backend Team)
@@ -72,28 +73,128 @@ func main() {
 	// Initialize database
 	db := config.InitDB(databaseURL)
 
-	// Initialize layers
+	// Initialize repositories
 	userRepo := repository.NewUserRepository(db)
-	userService := service.NewUserService(userRepo)
+	roleRepo := repository.NewRoleRepository(db)
+	permRepo := repository.NewPermissionRepository(db)
+
+	// Initialize services
+	userService := service.NewUserService(userRepo, roleRepo)
+	roleService := service.NewRoleService(roleRepo, permRepo)
+	permService := service.NewPermissionService(permRepo)
+
+	// Initialize handlers
 	userHandler := handler.NewUserHandler(userService)
+	roleHandler := handler.NewRoleHandler(roleService)
+	permHandler := handler.NewPermissionHandler(permService)
+
+	// Initialize RBAC middleware (for permission-based access control)
+	// Uncomment if you need permission-based middleware:
+	// rbacMiddleware := middleware.NewRBACMiddleware(roleRepo)
 
 	// Setup Gin
 	r := gin.Default()
 
 	// Health check
 	r.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok", "service": "ms-user-management"})
+		c.JSON(200, gin.H{
+			"status":  "ok",
+			"service": "ms-user-management",
+			"version": "2.0",
+			"rbac":    "enabled",
+		})
 	})
 
 	// Swagger documentation
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	// Register routes
-	userHandler.RegisterRoutes(r, internalToken, jwtSecret)
+	// ========================================================================
+	// INTERNAL ROUTES (Protected by Internal Token)
+	// ========================================================================
+	internal := r.Group("/internal")
+	internal.Use(middleware.InternalAuth(internalToken))
+	{
+		internal.POST("/users", userHandler.CreateUser)
+		internal.POST("/users/validate", userHandler.ValidateUser)
+	}
+
+	// ========================================================================
+	// PUBLIC ROUTES (Protected by JWT)
+	// ========================================================================
+	protected := r.Group("")
+	protected.Use(middleware.JWTAuthWithRole(jwtSecret, userRepo, roleRepo))
+	{
+		// User routes (authenticated users)
+		users := protected.Group("/users")
+		{
+			// /me routes must come before /:id to avoid parameter matching
+			users.GET("/me", userHandler.GetMyProfile)               // Get own profile
+			users.GET("/me/permissions", userHandler.GetMyPermissions) // Get own permissions
+			users.GET("/:id", userHandler.GetUser)                   // Get user by ID
+		}
+
+		// ====================================================================
+		// ADMIN ROUTES (Admin & Super Admin)
+		// ====================================================================
+		admin := protected.Group("")
+		admin.Use(middleware.RequireAdmin())
+		{
+			// User management
+			admin.PUT("/users/:id", userHandler.UpdateUser)                // Update user
+			admin.GET("/users/:id/permissions", userHandler.GetUserPermissions) // Get user permissions
+		}
+
+		// ====================================================================
+		// SUPER ADMIN ROUTES (Super Admin Only)
+		// ====================================================================
+		superAdmin := protected.Group("")
+		superAdmin.Use(middleware.RequireSuperAdmin())
+		{
+			// Role management
+			roleHandler.RegisterRoutes(superAdmin)
+
+			// Permission management
+			permHandler.RegisterRoutes(superAdmin)
+
+			// User role management
+			superAdmin.PUT("/users/:id/role", userHandler.ChangeUserRole) // Change user role
+		}
+
+		// ====================================================================
+		// PERMISSION-BASED ROUTES (Optional - for demonstration)
+		// ====================================================================
+		// Example: Using permission-based middleware
+		// permissionBased := protected.Group("")
+		// {
+		// 	permissionBased.PUT("/users/:id",
+		// 		rbacMiddleware.RequirePermission("users.update"),
+		// 		userHandler.UpdateUser)
+		// }
+	}
 
 	// Start server
-	log.Printf("User Management Service starting on port %s", port)
+	log.Println("================================================================================")
+	log.Printf("🚀 User Management Service v2.0 (RBAC Enabled)")
+	log.Printf("📡 Server starting on port %s", port)
+	log.Printf("📚 Swagger UI: http://localhost:%s/swagger/index.html", port)
+	log.Printf("❤️  Health Check: http://localhost:%s/health", port)
+	log.Println("================================================================================")
+	log.Println("🔐 RBAC Features:")
+	log.Println("   ✓ Role-based access control")
+	log.Println("   ✓ Permission-based access control")
+	log.Println("   ✓ 4 default roles: customer, agent, admin, super_admin")
+	log.Println("   ✓ 22 default permissions")
+	log.Println("================================================================================")
+	log.Println("📋 Protected Routes:")
+	log.Println("   • /roles/*          → Super Admin only")
+	log.Println("   • /permissions/*    → Super Admin only")
+	log.Println("   • /users/:id/role   → Super Admin only")
+	log.Println("   • /users/:id        → Admin & Super Admin")
+	log.Println("   • /users/me         → Authenticated users (own profile)")
+	log.Println("   • /users/me/*       → Authenticated users (own data)")
+	log.Println("================================================================================")
+
 	if err := r.Run(":" + port); err != nil {
-		log.Fatalf("Failed to start server: %v", err)
+		log.Fatalf("❌ Failed to start server: %v", err)
 	}
 }

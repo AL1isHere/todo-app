@@ -10,11 +10,15 @@ import (
 )
 
 type UserService struct {
-	repo *repository.UserRepository
+	repo     *repository.UserRepository
+	roleRepo *repository.RoleRepository
 }
 
-func NewUserService(repo *repository.UserRepository) *UserService {
-	return &UserService{repo: repo}
+func NewUserService(repo *repository.UserRepository, roleRepo *repository.RoleRepository) *UserService {
+	return &UserService{
+		repo:     repo,
+		roleRepo: roleRepo,
+	}
 }
 
 func (s *UserService) CreateUser(req *model.CreateUserRequest) (*model.User, error) {
@@ -30,19 +34,44 @@ func (s *UserService) CreateUser(req *model.CreateUserRequest) (*model.User, err
 		return nil, err
 	}
 
-	// Validate and set role
-	role := req.Role
-	if role == "" {
-		role = string(model.RoleCustomer) // Default role
-	} else if !model.IsValidRole(role) {
-		return nil, errors.New("invalid role: must be customer, agent, admin, or super_admin")
+	// Determine role_id
+	var roleID int
+	if req.RoleID > 0 {
+		// Use provided role_id (new RBAC way)
+		role, err := s.roleRepo.GetByID(req.RoleID)
+		if err != nil {
+			return nil, errors.New("invalid role_id")
+		}
+		roleID = role.ID
+	} else if req.Role != "" {
+		// Use role string (backward compatibility)
+		if !model.IsValidRole(req.Role) {
+			return nil, errors.New("invalid role: must be customer, agent, admin, or super_admin")
+		}
+		role, err := s.roleRepo.GetByName(req.Role)
+		if err != nil {
+			return nil, errors.New("role not found")
+		}
+		roleID = role.ID
+	} else {
+		// Default to customer role
+		role, err := s.roleRepo.GetByName(model.RoleCustomer)
+		if err != nil {
+			return nil, errors.New("default role not found")
+		}
+		roleID = role.ID
 	}
+
+	// Get role name for backward compatibility
+	role, _ := s.roleRepo.GetByID(roleID)
+	roleName := role.Name
 
 	user := &model.User{
 		Email:    req.Email,
 		Password: string(hashedPassword),
 		Name:     req.Name,
-		Role:     role,
+		Role:     roleName, // Backward compatibility
+		RoleID:   roleID,
 	}
 
 	if err := s.repo.Create(user); err != nil {
@@ -75,4 +104,121 @@ func (s *UserService) ValidateUser(req *model.ValidateUserRequest) (*model.Valid
 
 func (s *UserService) GetUserByID(id int) (*model.User, error) {
 	return s.repo.FindByID(id)
+}
+
+// ChangeUserRole updates user's role (super_admin only)
+func (s *UserService) ChangeUserRole(userID, newRoleID int) error {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return errors.New("user not found")
+	}
+
+	// Check if new role exists
+	newRole, err := s.roleRepo.GetByID(newRoleID)
+	if err != nil {
+		return errors.New("role not found")
+	}
+
+	// Prevent downgrading super_admin (security measure)
+	if user.Role == model.RoleSuperAdmin && newRole.Name != model.RoleSuperAdmin {
+		return errors.New("cannot downgrade super_admin role")
+	}
+
+	// Update role
+	user.RoleID = newRoleID
+	user.Role = newRole.Name // Update string role for backward compatibility
+
+	return s.repo.Update(user)
+}
+
+// GetUserWithRole gets user with role details
+func (s *UserService) GetUserWithRole(userID int) (*model.UserWithRole, error) {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+
+	role, err := s.roleRepo.GetByID(user.RoleID)
+	if err != nil {
+		return nil, errors.New("role not found")
+	}
+
+	return &model.UserWithRole{
+		ID:        user.ID,
+		Email:     user.Email,
+		Name:      user.Name,
+		Role:      *role,
+		CreatedAt: user.CreatedAt,
+		UpdatedAt: user.UpdatedAt,
+	}, nil
+}
+
+// GetUserWithPermissions gets user with role and permissions
+func (s *UserService) GetUserWithPermissions(userID int) (*model.UserWithPermissions, error) {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+
+	roleWithPerms, err := s.roleRepo.GetRoleWithPermissions(user.RoleID)
+	if err != nil {
+		return nil, errors.New("role not found")
+	}
+
+	return &model.UserWithPermissions{
+		ID:          user.ID,
+		Email:       user.Email,
+		Name:        user.Name,
+		Role:        roleWithPerms.Role,
+		Permissions: roleWithPerms.Permissions,
+		CreatedAt:   user.CreatedAt,
+		UpdatedAt:   user.UpdatedAt,
+	}, nil
+}
+
+// CheckUserPermission checks if user has a specific permission
+func (s *UserService) CheckUserPermission(userID int, permissionName string) (bool, error) {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return false, errors.New("user not found")
+	}
+
+	return s.roleRepo.CheckRoleHasPermission(user.RoleID, permissionName)
+}
+
+// UpdateUser updates user information
+func (s *UserService) UpdateUser(userID int, req *model.UpdateUserRequest) (*model.User, error) {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return nil, errors.New("user not found")
+	}
+
+	// Update fields if provided
+	if req.Name != "" {
+		user.Name = req.Name
+	}
+	if req.Email != "" {
+		// Check if email is already taken by another user
+		existing, _ := s.repo.FindByEmail(req.Email)
+		if existing != nil && existing.ID != userID {
+			return nil, errors.New("email already exists")
+		}
+		user.Email = req.Email
+	}
+	if req.RoleID > 0 {
+		// Validate role exists
+		role, err := s.roleRepo.GetByID(req.RoleID)
+		if err != nil {
+			return nil, errors.New("invalid role_id")
+		}
+		user.RoleID = req.RoleID
+		user.Role = role.Name // Update string role for backward compatibility
+	}
+
+	err = s.repo.Update(user)
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
 }
