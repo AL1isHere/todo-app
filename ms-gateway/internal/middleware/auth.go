@@ -43,8 +43,13 @@ func JWTAuth() gin.HandlerFunc {
 		// Extract claims
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
 			// Set user info ke context untuk digunakan services
-			c.Set("user_id", claims["id"])
+			if userID, ok := claims["user_id"].(float64); ok {
+				c.Set("user_id", int(userID))
+			}
 			c.Set("user_email", claims["email"])
+			if role, ok := claims["role"].(string); ok {
+				c.Set("user_role", role)
+			}
 			c.Set("token", tokenString) // Pass token ke service
 		} else {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token claims"})
@@ -86,8 +91,13 @@ func OptionalJWTAuth() gin.HandlerFunc {
 
 		// Extract claims
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			c.Set("user_id", claims["id"])
+			if userID, ok := claims["user_id"].(float64); ok {
+				c.Set("user_id", int(userID))
+			}
 			c.Set("user_email", claims["email"])
+			if role, ok := claims["role"].(string); ok {
+				c.Set("user_role", role)
+			}
 			c.Set("token", tokenString)
 		}
 

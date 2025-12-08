@@ -144,8 +144,15 @@ func (s *RoleService) DeleteRole(id int) error {
 		return errors.New("cannot delete system role")
 	}
 
-	// TODO: Check if role is assigned to any users
-	// If yes, prevent deletion or reassign users
+	// Check if role is assigned to any users
+	userCount, err := s.userRepo.CountUsersByRoleID(id)
+	if err != nil {
+		return err
+	}
+	
+	if userCount > 0 {
+		return fmt.Errorf("cannot delete role: %d users are currently assigned to this role", userCount)
+	}
 
 	return s.roleRepo.Delete(id)
 }

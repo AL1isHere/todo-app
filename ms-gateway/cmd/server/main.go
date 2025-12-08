@@ -58,20 +58,40 @@ func main() {
 	authGroup := r.Group("/auth")
 	authGroup.Use(middleware.OptionalJWTAuth())
 	{
-		authGroup.Any("/*path", serviceProxy.HandleAuth)
+		authGroup.Any("", serviceProxy.HandleAuth)      // Handle /auth
+		authGroup.Any("/*path", serviceProxy.HandleAuth) // Handle /auth/*
 	}
 
 	// User routes (require JWT validation)
 	userGroup := r.Group("/users")
 	userGroup.Use(middleware.JWTAuth())
 	{
-		userGroup.Any("/*path", serviceProxy.HandleUser)
+		userGroup.Any("", serviceProxy.HandleUser)      // Handle /users
+		userGroup.Any("/*path", serviceProxy.HandleUser) // Handle /users/*
+	}
+
+	// Role routes (require JWT validation - admin/super_admin)
+	roleGroup := r.Group("/roles")
+	roleGroup.Use(middleware.JWTAuth())
+	{
+		roleGroup.Any("", serviceProxy.HandleUser)      // Handle /roles
+		roleGroup.Any("/*path", serviceProxy.HandleUser) // Handle /roles/*
+	}
+
+	// Permission routes (require JWT validation - admin/super_admin)
+	permissionGroup := r.Group("/permissions")
+	permissionGroup.Use(middleware.JWTAuth())
+	{
+		permissionGroup.Any("", serviceProxy.HandleUser)      // Handle /permissions
+		permissionGroup.Any("/*path", serviceProxy.HandleUser) // Handle /permissions/*
 	}
 
 	// Start server
 	log.Printf("Gateway Service starting on port %s", port)
 	log.Printf("Routing /auth/* -> %s", authServiceURL)
 	log.Printf("Routing /users/* -> %s", userServiceURL)
+	log.Printf("Routing /roles/* -> %s", userServiceURL)
+	log.Printf("Routing /permissions/* -> %s", userServiceURL)
 	
 	if err := r.Run(":" + port); err != nil {
 		log.Fatalf("Failed to start server: %v", err)

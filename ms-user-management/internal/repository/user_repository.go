@@ -43,3 +43,10 @@ func (r *UserRepository) Update(user *model.User) error {
 func (r *UserRepository) Delete(id int) error {
 	return r.db.Delete(&model.User{}, id).Error
 }
+
+// CountUsersByRoleID counts how many users have a specific role
+func (r *UserRepository) CountUsersByRoleID(roleID int) (int64, error) {
+	var count int64
+	err := r.db.Model(&model.User{}).Where("role_id = ?", roleID).Count(&count).Error
+	return count, err
+}
