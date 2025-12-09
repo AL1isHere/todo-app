@@ -36,6 +36,25 @@ func (r *UserRepository) FindByEmail(email string) (*model.User, error) {
 	return &user, nil
 }
 
+func (r *UserRepository) FindByUsername(username string) (*model.User, error) {
+	var user model.User
+	err := r.db.Where("username = ?", username).First(&user).Error
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
+// FindByIdentifier finds user by email or username
+func (r *UserRepository) FindByIdentifier(identifier string) (*model.User, error) {
+	var user model.User
+	err := r.db.Where("email = ? OR username = ?", identifier, identifier).First(&user).Error
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
 func (r *UserRepository) Update(user *model.User) error {
 	return r.db.Save(user).Error
 }

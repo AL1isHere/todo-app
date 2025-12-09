@@ -22,10 +22,16 @@ func NewUserService(repo *repository.UserRepository, roleRepo *repository.RoleRe
 }
 
 func (s *UserService) CreateUser(req *model.CreateUserRequest) (*model.User, error) {
-	// Check if user already exists
+	// Check if email already exists
 	existing, _ := s.repo.FindByEmail(req.Email)
 	if existing != nil {
 		return nil, errors.New("email already exists")
+	}
+
+	// Check if username already exists
+	existingUsername, _ := s.repo.FindByUsername(req.Username)
+	if existingUsername != nil {
+		return nil, errors.New("username already exists")
 	}
 
 	// Hash password
@@ -68,6 +74,7 @@ func (s *UserService) CreateUser(req *model.CreateUserRequest) (*model.User, err
 
 	user := &model.User{
 		Email:    req.Email,
+		Username: req.Username,
 		Password: string(hashedPassword),
 		Name:     req.Name,
 		Role:     roleName, // Backward compatibility
@@ -82,7 +89,8 @@ func (s *UserService) CreateUser(req *model.CreateUserRequest) (*model.User, err
 }
 
 func (s *UserService) ValidateUser(req *model.ValidateUserRequest) (*model.ValidateUserResponse, error) {
-	user, err := s.repo.FindByEmail(req.Email)
+	// Find user by email or username
+	user, err := s.repo.FindByIdentifier(req.Identifier)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return &model.ValidateUserResponse{Valid: false}, nil

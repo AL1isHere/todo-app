@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"ms-user-management/internal/model"
 	"ms-user-management/internal/repository"
 )
@@ -9,12 +10,14 @@ import (
 type RoleService struct {
 	roleRepo *repository.RoleRepository
 	permRepo *repository.PermissionRepository
+	userRepo *repository.UserRepository
 }
 
-func NewRoleService(roleRepo *repository.RoleRepository, permRepo *repository.PermissionRepository) *RoleService {
+func NewRoleService(roleRepo *repository.RoleRepository, permRepo *repository.PermissionRepository, userRepo *repository.UserRepository) *RoleService {
 	return &RoleService{
 		roleRepo: roleRepo,
 		permRepo: permRepo,
+		userRepo: userRepo,
 	}
 }
 

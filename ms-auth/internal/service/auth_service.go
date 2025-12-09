@@ -48,6 +48,7 @@ func (s *AuthService) Register(req *model.RegisterRequest) (*model.AuthResponse,
 	
 	createReq := &model.CreateUserRequest{
 		Email:    req.Email,
+		Username: req.Username,
 		Password: req.Password,
 		Name:     req.Name,
 		Role:     role,
@@ -94,8 +95,8 @@ func (s *AuthService) Register(req *model.RegisterRequest) (*model.AuthResponse,
 func (s *AuthService) Login(req *model.LoginRequest) (*model.AuthResponse, error) {
 	// Validate user credentials via User Management Service
 	validateReq := &model.ValidateUserRequest{
-		Email:    req.Email,
-		Password: req.Password,
+		Identifier: req.Identifier,
+		Password:   req.Password,
 	}
 
 	result, err := s.userClient.ValidateUser(validateReq)
@@ -145,6 +146,7 @@ func (s *AuthService) RegisterSuperAdmin(req *model.RegisterRequest) (*model.Aut
 	// Force role to be super_admin
 	createReq := &model.CreateUserRequest{
 		Email:    req.Email,
+		Username: req.Username,
 		Password: req.Password,
 		Name:     req.Name,
 		Role:     "super_admin", // Force super_admin role

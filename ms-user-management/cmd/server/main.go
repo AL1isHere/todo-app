@@ -80,7 +80,7 @@ func main() {
 
 	// Initialize services
 	userService := service.NewUserService(userRepo, roleRepo)
-	roleService := service.NewRoleService(roleRepo, permRepo)
+	roleService := service.NewRoleService(roleRepo, permRepo, userRepo)
 	permService := service.NewPermissionService(permRepo)
 
 	// Initialize handlers

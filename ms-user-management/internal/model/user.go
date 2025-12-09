@@ -26,6 +26,7 @@ func IsValidRole(role string) bool {
 type User struct {
 	ID        int       `gorm:"column:id;primaryKey;autoIncrement" json:"id"`
 	Email     string    `gorm:"column:email;uniqueIndex;not null" json:"email"`
+	Username  string    `gorm:"column:username;uniqueIndex;not null" json:"username"`
 	Password  string    `gorm:"column:password;not null" json:"-"`
 	Name      string    `gorm:"column:name;not null" json:"name"`
 	Role      string    `gorm:"column:role;type:varchar(20);default:'customer';check:role IN ('customer','agent','admin','super_admin')" json:"role"` // Kept for backward compatibility
@@ -42,6 +43,7 @@ func (User) TableName() string {
 type UserWithRole struct {
 	ID        int       `json:"id"`
 	Email     string    `json:"email"`
+	Username  string    `json:"username"`
 	Name      string    `json:"name"`
 	Role      Role      `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
@@ -52,6 +54,7 @@ type UserWithRole struct {
 type UserWithPermissions struct {
 	ID          int          `json:"id"`
 	Email       string       `json:"email"`
+	Username    string       `json:"username"`
 	Name        string       `json:"name"`
 	Role        Role         `json:"role"`
 	Permissions []Permission `json:"permissions"`
@@ -61,6 +64,7 @@ type UserWithPermissions struct {
 
 type CreateUserRequest struct {
 	Email    string `json:"email" binding:"required,email"`
+	Username string `json:"username" binding:"required,min=3,max=50"`
 	Password string `json:"password" binding:"required,min=6"`
 	Name     string `json:"name" binding:"required"`
 	Role     string `json:"role" binding:"omitempty,oneof=customer agent admin super_admin"` // Backward compatibility
@@ -68,8 +72,8 @@ type CreateUserRequest struct {
 }
 
 type ValidateUserRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
+	Identifier string `json:"identifier" binding:"required"` // Can be email or username
+	Password   string `json:"password" binding:"required"`
 }
 
 type ValidateUserResponse struct {
@@ -80,6 +84,7 @@ type ValidateUserResponse struct {
 type UserResponse struct {
 	ID        int       `json:"id"`
 	Email     string    `json:"email"`
+	Username  string    `json:"username"`
 	Name      string    `json:"name"`
 	Role      string    `json:"role"`
 	RoleID    int       `json:"role_id"`

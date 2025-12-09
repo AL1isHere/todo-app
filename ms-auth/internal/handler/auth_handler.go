@@ -27,13 +27,13 @@ func NewAuthHandler(service *service.AuthService, superAdminSecret, jwtSecret st
 
 // Register handles POST /auth/register
 // @Summary Register new user (Admin/Super Admin only)
-// @Description Create a new user account. Admin can create customer/agent. Super Admin can create admin. Requires JWT token.
+// @Description Create a new user account. Admin can create customer/agent. Super Admin can create admin. Requires JWT token. Username is required (min 3 chars).
 // @Tags Auth
 // @Security BearerAuth
 // @Accept json
 // @Produce json
 // @Param Authorization header string true "Bearer JWT Token"
-// @Param request body model.RegisterRequest true "Register request"
+// @Param request body model.RegisterRequest true "Register request (email, username, password, name, role)"
 // @Success 201 {object} map[string]interface{} "Successfully registered"
 // @Failure 400 {object} map[string]string "Bad request"
 // @Failure 401 {object} map[string]string "Unauthorized - JWT required"
@@ -109,11 +109,11 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 // Login handles POST /auth/login
 // @Summary User login
-// @Description Authenticate user with email and password, returns JWT token
+// @Description Authenticate user with email or username and password, returns JWT token
 // @Tags Auth
 // @Accept json
 // @Produce json
-// @Param request body model.LoginRequest true "Login request"
+// @Param request body model.LoginRequest true "Login request (identifier can be email or username)"
 // @Success 200 {object} map[string]interface{} "Successfully logged in"
 // @Failure 400 {object} map[string]string "Bad request"
 // @Failure 401 {object} map[string]string "Unauthorized"
@@ -142,12 +142,12 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 // RegisterSuperAdmin handles POST /auth/super
 // @Summary Register new super admin user
-// @Description Create a new super_admin user account (requires X-Super-Admin-Secret header)
+// @Description Create a new super_admin user account (requires X-Super-Admin-Secret header). Username is required (min 3 chars).
 // @Tags Auth
 // @Accept json
 // @Produce json
 // @Param X-Super-Admin-Secret header string true "Super Admin Secret Token"
-// @Param request body model.RegisterRequest true "Register request"
+// @Param request body model.RegisterRequest true "Register request (email, username, password, name)"
 // @Success 201 {object} map[string]interface{} "Successfully registered super admin"
 // @Failure 400 {object} map[string]string "Bad request"
 // @Failure 401 {object} map[string]string "Unauthorized - invalid or missing secret"
