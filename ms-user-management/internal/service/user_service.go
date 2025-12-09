@@ -114,6 +114,21 @@ func (s *UserService) GetUserByID(id int) (*model.User, error) {
 	return s.repo.FindByID(id)
 }
 
+func (s *UserService) GetAllUsers(page, limit int) ([]*model.User, int64, error) {
+	// Set defaults if not provided
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 10
+	}
+	if limit > 100 {
+		limit = 100 // Max 100 items per page
+	}
+
+	return s.repo.FindAll(page, limit)
+}
+
 // ChangeUserRole updates user's role (super_admin only)
 func (s *UserService) ChangeUserRole(userID, newRoleID int) error {
 	user, err := s.repo.FindByID(userID)
@@ -154,6 +169,7 @@ func (s *UserService) GetUserWithRole(userID int) (*model.UserWithRole, error) {
 	return &model.UserWithRole{
 		ID:        user.ID,
 		Email:     user.Email,
+		Username:  user.Username,
 		Name:      user.Name,
 		Role:      *role,
 		CreatedAt: user.CreatedAt,
@@ -176,6 +192,7 @@ func (s *UserService) GetUserWithPermissions(userID int) (*model.UserWithPermiss
 	return &model.UserWithPermissions{
 		ID:          user.ID,
 		Email:       user.Email,
+		Username:    user.Username,
 		Name:        user.Name,
 		Role:        roleWithPerms.Role,
 		Permissions: roleWithPerms.Permissions,
@@ -192,6 +209,21 @@ func (s *UserService) CheckUserPermission(userID int, permissionName string) (bo
 	}
 
 	return s.roleRepo.CheckRoleHasPermission(user.RoleID, permissionName)
+}
+
+// DeleteUser deletes a user
+func (s *UserService) DeleteUser(userID int) error {
+	user, err := s.repo.FindByID(userID)
+	if err != nil {
+		return errors.New("user not found")
+	}
+
+	// Prevent deleting super_admin (security measure)
+	if user.Role == model.RoleSuperAdmin {
+		return errors.New("cannot delete super_admin user")
+	}
+
+	return s.repo.Delete(userID)
 }
 
 // UpdateUser updates user information

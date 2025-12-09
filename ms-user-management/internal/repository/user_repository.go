@@ -63,6 +63,28 @@ func (r *UserRepository) Delete(id int) error {
 	return r.db.Delete(&model.User{}, id).Error
 }
 
+// FindAll gets all users with pagination
+func (r *UserRepository) FindAll(page, limit int) ([]*model.User, int64, error) {
+	var users []*model.User
+	var total int64
+
+	// Count total users
+	if err := r.db.Model(&model.User{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// Calculate offset
+	offset := (page - 1) * limit
+
+	// Get users with pagination
+	err := r.db.Offset(offset).Limit(limit).Order("id ASC").Find(&users).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return users, total, nil
+}
+
 // CountUsersByRoleID counts how many users have a specific role
 func (r *UserRepository) CountUsersByRoleID(roleID int) (int64, error) {
 	var count int64

@@ -74,6 +74,39 @@ func (h *UserHandler) ValidateUser(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
+// GetAllUsers handles GET /users (JWT protected)
+// @Summary Get all users
+// @Description Get all users with pagination (requires JWT authentication)
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param page query int false "Page number" default(1)
+// @Param limit query int false "Items per page" default(10)
+// @Success 200 {object} map[string]interface{} "Users data with pagination"
+// @Failure 400 {object} map[string]string "Bad request"
+// @Router /users [get]
+func (h *UserHandler) GetAllUsers(c *gin.Context) {
+	// Get pagination parameters
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+
+	users, total, err := h.service.GetAllUsers(page, limit)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": users,
+		"pagination": gin.H{
+			"page":  page,
+			"limit": limit,
+			"total": total,
+		},
+	})
+}
+
 // GetUser handles GET /users/:id (JWT protected)
 // @Summary Get user by ID
 // @Description Get user information by ID (requires JWT authentication)
@@ -214,6 +247,37 @@ func (h *UserHandler) GetMyPermissions(c *gin.Context) {
 	})
 }
 
+// DeleteUser godoc
+// @Summary Delete user
+// @Description Delete a user (admin/super_admin only)
+// @Tags Users
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "User ID"
+// @Success 200 {object} map[string]string
+// @Failure 400 {object} map[string]string
+// @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/{id} [delete]
+func (h *UserHandler) DeleteUser(c *gin.Context) {
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		return
+	}
+
+	err = h.service.DeleteUser(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "user deleted successfully",
+	})
+}
+
 // UpdateUser godoc
 // @Summary Update user
 // @Description Update user information (admin/super_admin only)
@@ -254,6 +318,34 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 	})
 }
 
+// GetUserWithRole godoc
+// @Summary Get user with role details
+// @Description Get user information with full role details by ID
+// @Tags Users
+// @Security BearerAuth
+// @Produce json
+// @Param id path int true "User ID"
+// @Success 200 {object} map[string]interface{}
+// @Failure 400 {object} map[string]string
+// @Failure 401 {object} map[string]string
+// @Failure 404 {object} map[string]string
+// @Router /users/{id}/with-role [get]
+func (h *UserHandler) GetUserWithRole(c *gin.Context) {
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user id"})
+		return
+	}
+
+	userWithRole, err := h.service.GetUserWithRole(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"data": userWithRole})
+}
+
 // GetMyProfile godoc
 // @Summary Get own profile
 // @Description Get authenticated user's profile information
@@ -287,9 +379,10 @@ func (h *UserHandler) GetMyProfile(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"data": gin.H{
-			"id":    userWithRole.ID,
-			"email": userWithRole.Email,
-			"name":  userWithRole.Name,
+			"id":       userWithRole.ID,
+			"email":    userWithRole.Email,
+			"username": userWithRole.Username,
+			"name":     userWithRole.Name,
 			"role": gin.H{
 				"id":          userWithRole.Role.ID,
 				"name":        userWithRole.Role.Name,
@@ -316,6 +409,7 @@ func (h *UserHandler) RegisterRoutes(r *gin.Engine, internalToken, jwtSecret str
 	users.Use(middleware.JWTAuth(jwtSecret))
 	{
 		users.GET("/:id", h.GetUser)
+		users.GET("/:id/with-role", h.GetUserWithRole)     // Get user with role details
 		users.PUT("/:id", h.UpdateUser)                 // Update user (admin/super_admin)
 		users.GET("/:id/permissions", h.GetUserPermissions) // Get user permissions (admin/super_admin)
 		users.GET("/me/permissions", h.GetMyPermissions)    // Get own permissions

@@ -130,6 +130,8 @@ func main() {
 			// /me routes must come before /:id to avoid parameter matching
 			users.GET("/me", userHandler.GetMyProfile)               // Get own profile
 			users.GET("/me/permissions", userHandler.GetMyPermissions) // Get own permissions
+			users.GET("", userHandler.GetAllUsers)                   // Get all users (list)
+			users.GET("/:id/with-role", userHandler.GetUserWithRole) // Get user with role details
 			users.GET("/:id", userHandler.GetUser)                   // Get user by ID
 		}
 
@@ -141,6 +143,7 @@ func main() {
 		{
 			// User management
 			admin.PUT("/users/:id", userHandler.UpdateUser)                // Update user
+			admin.DELETE("/users/:id", userHandler.DeleteUser)             // Delete user
 			admin.GET("/users/:id/permissions", userHandler.GetUserPermissions) // Get user permissions
 		}
 
