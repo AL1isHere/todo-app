@@ -39,13 +39,13 @@
 | ------ | ------------- | ------ |
 | `POST` | `/auth/login` | Public |
 
-**Description:** Authenticate user with email and password, returns JWT token with role.
+**Description:** Authenticate user with email/username and password, returns JWT token with role.
 
 **Request:**
 
 ```json
 {
-  "email": "string (required, email format)",
+  "identifier": "string (required, email or username)",
   "password": "string (required)"
 }
 ```
@@ -59,6 +59,7 @@
     "user": {
       "id": 1,
       "email": "admin@test.com",
+      "username": "admin",
       "name": "Admin User",
       "role": "admin",
       "created_at": "2025-12-08T10:00:00Z",
@@ -105,6 +106,7 @@ Authorization: Bearer <jwt_token>
 ```json
 {
   "email": "string (required, email format)",
+  "username": "string (required, min 3 chars, max 50 chars)",
   "password": "string (required, min 6 chars)",
   "name": "string (required)",
   "role": "string (required: customer|agent|admin)"
@@ -129,6 +131,7 @@ Authorization: Bearer <jwt_token>
     "user": {
       "id": 5,
       "email": "customer1@test.com",
+      "username": "customer1",
       "name": "Customer One",
       "role": "customer"
     }
@@ -163,6 +166,7 @@ X-Super-Admin-Secret: <secret_key>
 ```json
 {
   "email": "string (required, email format)",
+  "username": "string (required, min 3 chars, max 50 chars)",
   "password": "string (required, min 6 chars)",
   "name": "string (required)"
 }
@@ -178,6 +182,7 @@ X-Super-Admin-Secret: <secret_key>
     "user": {
       "id": 1,
       "email": "superadmin@company.com",
+      "username": "superadmin",
       "name": "Super Administrator",
       "role": "super_admin"
     }
@@ -208,6 +213,7 @@ Authorization: Bearer <jwt_token>
   "data": {
     "id": 5,
     "email": "customer1@test.com",
+    "username": "customer1",
     "name": "Customer One",
     "role": {
       "id": 1,
@@ -250,15 +256,101 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 6. Get User By ID
+## 6. List All Users ✨ NEW
 
-| Method | Endpoint     | Access            |
-| ------ | ------------ | ----------------- |
-| `GET`  | `/users/:id` | Admin/Super Admin |
+| Method | Endpoint | Access        |
+| ------ | -------- | ------------- |
+| `GET`  | `/users` | Authenticated |
+
+**Query Parameters:**
+
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 10, max: 100)
+
+**Success Response (200):**
+
+```json
+{
+  "data": [
+    {
+      "id": 1,
+      "email": "user@test.com",
+      "username": "user1",
+      "name": "User One",
+      "role": "customer",
+      "role_id": 1,
+      "created_at": "2025-12-08T10:00:00Z",
+      "updated_at": "2025-12-08T10:00:00Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 25
+  }
+}
+```
 
 ---
 
-## 7. Update User
+## 7. Get User By ID
+
+| Method | Endpoint     | Access        |
+| ------ | ------------ | ------------- |
+| `GET`  | `/users/:id` | Authenticated |
+
+**Success Response (200):**
+
+```json
+{
+  "data": {
+    "id": 1,
+    "email": "user@test.com",
+    "username": "user1",
+    "name": "User One",
+    "role": "customer",
+    "role_id": 1,
+    "created_at": "2025-12-08T10:00:00Z",
+    "updated_at": "2025-12-08T10:00:00Z"
+  }
+}
+```
+
+---
+
+## 8. Get User With Role Details ✨ NEW
+
+| Method | Endpoint              | Access        |
+| ------ | --------------------- | ------------- |
+| `GET`  | `/users/:id/with-role` | Authenticated |
+
+**Success Response (200):**
+
+```json
+{
+  "data": {
+    "id": 1,
+    "email": "user@test.com",
+    "username": "user1",
+    "name": "User One",
+    "role": {
+      "id": 1,
+      "name": "customer",
+      "description": "Regular customer user",
+      "level": 1,
+      "is_system_role": true,
+      "created_at": "2025-12-08T10:00:00Z",
+      "updated_at": "2025-12-08T10:00:00Z"
+    },
+    "created_at": "2025-12-08T10:00:00Z",
+    "updated_at": "2025-12-08T10:00:00Z"
+  }
+}
+```
+
+---
+
+## 9. Update User
 
 | Method | Endpoint     | Access            |
 | ------ | ------------ | ----------------- |
@@ -275,19 +367,30 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 8. Delete User
+## 10. Delete User
 
-| Method   | Endpoint     | Access           |
-| -------- | ------------ | ---------------- |
-| `DELETE` | `/users/:id` | Super Admin Only |
+| Method   | Endpoint     | Access            |
+| -------- | ------------ | ----------------- |
+| `DELETE` | `/users/:id` | Admin/Super Admin |
+
+**Success Response (200):**
+
+```json
+{
+  "message": "user deleted successfully"
+}
+```
+
+> [!NOTE]
+> Cannot delete super_admin users
 
 ---
 
-## 9. Change User Role ✨ NEW
+## 11. Change User Role ✨ NEW
 
-| Method  | Endpoint          | Access           |
-| ------- | ----------------- | ---------------- |
-| `PATCH` | `/users/:id/role` | Super Admin Only |
+| Method | Endpoint          | Access           |
+| ------ | ----------------- | ---------------- |
+| `PUT`  | `/users/:id/role` | Super Admin Only |
 
 **Request:**
 
@@ -301,7 +404,7 @@ Authorization: Bearer <jwt_token>
 
 # Role Management (RBAC) ✨ NEW
 
-## 10. List All Roles
+## 12. List All Roles
 
 | Method | Endpoint | Access            |
 | ------ | -------- | ----------------- |
@@ -346,7 +449,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 11. Get Role By ID
+## 13. Get Role By ID
 
 | Method | Endpoint     | Access            |
 | ------ | ------------ | ----------------- |
@@ -354,7 +457,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 12. Create Role
+## 14. Create Role
 
 | Method | Endpoint | Access           |
 | ------ | -------- | ---------------- |
@@ -372,7 +475,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 13. Update Role
+## 15. Update Role
 
 | Method | Endpoint     | Access           |
 | ------ | ------------ | ---------------- |
@@ -383,7 +486,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 14. Delete Role
+## 16. Delete Role
 
 | Method   | Endpoint     | Access           |
 | -------- | ------------ | ---------------- |
@@ -394,7 +497,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 15. Get Role Permissions
+## 17. Get Role Permissions
 
 | Method | Endpoint                 | Access            |
 | ------ | ------------------------ | ----------------- |
@@ -402,7 +505,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 16. Assign Permissions to Role
+## 18. Assign Permissions to Role
 
 | Method | Endpoint                 | Access           |
 | ------ | ------------------------ | ---------------- |
@@ -418,7 +521,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 17. Remove Permissions from Role
+## 19. Remove Permissions from Role
 
 | Method   | Endpoint                 | Access           |
 | -------- | ------------------------ | ---------------- |
@@ -436,7 +539,7 @@ Authorization: Bearer <jwt_token>
 
 # Permission Management ✨ NEW
 
-## 18. List All Permissions
+## 20. List All Permissions
 
 | Method | Endpoint       | Access            |
 | ------ | -------------- | ----------------- |
@@ -449,7 +552,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 19. Create Permission
+## 21. Create Permission
 
 | Method | Endpoint       | Access           |
 | ------ | -------------- | ---------------- |
@@ -470,7 +573,7 @@ Authorization: Bearer <jwt_token>
 
 # Internal Endpoints
 
-## 20. Create User (Internal)
+## 22. Create User (Internal)
 
 | Method | Endpoint          | Access           |
 | ------ | ----------------- | ---------------- |
@@ -481,7 +584,7 @@ Authorization: Bearer <jwt_token>
 
 ---
 
-## 21. Validate User (Internal)
+## 23. Validate User (Internal)
 
 | Method | Endpoint                   | Access           |
 | ------ | -------------------------- | ---------------- |
@@ -491,7 +594,7 @@ Authorization: Bearer <jwt_token>
 
 ```json
 {
-  "email": "string (required)",
+  "identifier": "string (required, email or username)",
   "password": "string (required)"
 }
 ```
@@ -599,28 +702,41 @@ curl -X POST http://localhost:8080/auth/super \
   -H "X-Super-Admin-Secret: <secret>" \
   -d '{"email": "superadmin@test.com", "password": "SuperPass123!", "name": "Super Admin"}'
 
-# 2. Login as Super Admin
+# 2. Login as Super Admin (with email)
 curl -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email": "superadmin@test.com", "password": "SuperPass123!"}'
+  -d '{"identifier": "superadmin@test.com", "password": "SuperPass123!"}'
+
+# 2b. Login with username
+curl -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"identifier": "superadmin", "password": "SuperPass123!"}'
 
 # 3. Create Admin (as Super Admin)
 curl -X POST http://localhost:8080/auth/register \
   -H "Authorization: Bearer $SUPERADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"email": "admin@test.com", "password": "AdminPass123!", "name": "Admin", "role": "admin"}'
+  -d '{"email": "admin@test.com", "username": "admin", "password": "AdminPass123!", "name": "Admin", "role": "admin"}'
 
 # 4. Create Customer (as Admin)
 curl -X POST http://localhost:8080/auth/register \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"email": "customer@test.com", "password": "Pass123!", "name": "Customer", "role": "customer"}'
+  -d '{"email": "customer@test.com", "username": "customer1", "password": "Pass123!", "name": "Customer", "role": "customer"}'
 
 # 5. Get My Profile
 curl -X GET http://localhost:8081/users/me \
   -H "Authorization: Bearer $TOKEN"
 
-# 6. List Roles
+# 6. List All Users
+curl -X GET "http://localhost:8081/users?page=1&limit=10" \
+  -H "Authorization: Bearer $TOKEN"
+
+# 7. Get User with Role Details
+curl -X GET http://localhost:8081/users/1/with-role \
+  -H "Authorization: Bearer $TOKEN"
+
+# 8. List Roles
 curl -X GET http://localhost:8081/roles \
   -H "Authorization: Bearer $ADMIN_TOKEN"
 ```
@@ -628,6 +744,17 @@ curl -X GET http://localhost:8081/roles \
 ---
 
 # Changelog
+
+## Version 2.1 (2025-12-09) - Username Login & Enhanced Endpoints
+
+- ✨ **Username login support** - Login with email OR username
+- ✨ **Username field** added to User model
+- ✨ `GET /users` - List all users with pagination
+- ✨ `GET /users/:id/with-role` - Get user with full role details
+- ✨ `DELETE /users/:id` - Delete user endpoint
+- 🔧 Login request now uses `identifier` field (email or username)
+- 🔧 Register requires `username` field
+- 🔧 All user responses include `username`
 
 ## Version 2.0 (2025-12-08) - RBAC Edition
 
