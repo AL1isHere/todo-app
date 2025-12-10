@@ -13,7 +13,10 @@ func JWTAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "authorization header required"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "authorization header required",
+			})
 			c.Abort()
 			return
 		}
@@ -26,7 +29,10 @@ func JWTAuth() gin.HandlerFunc {
 		} else if len(parts) == 1 {
 			tokenString = parts[0]
 		} else {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid authorization header format"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "invalid authorization header format",
+			})
 			c.Abort()
 			return
 		}
@@ -35,7 +41,10 @@ func JWTAuth() gin.HandlerFunc {
 		// Gateway hanya check format token, full validation di service
 		token, _, err := new(jwt.Parser).ParseUnverified(tokenString, jwt.MapClaims{})
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "failed to parse token: " + err.Error()})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "invalid token",
+			})
 			c.Abort()
 			return
 		}
@@ -52,7 +61,10 @@ func JWTAuth() gin.HandlerFunc {
 			}
 			c.Set("token", tokenString) // Pass token ke service
 		} else {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token claims"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "invalid token",
+			})
 			c.Abort()
 			return
 		}

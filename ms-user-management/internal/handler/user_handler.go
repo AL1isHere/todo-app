@@ -97,6 +97,23 @@ func (h *UserHandler) GetAllUsers(c *gin.Context) {
 		return
 	}
 
+	// Authorization check: filter out super_admin users for non-super_admin users
+	requesterRole, exists := c.Get("user_role")
+	if !exists || requesterRole != model.RoleSuperAdmin {
+		// Filter out super_admin users
+		filteredUsers := make([]*model.User, 0)
+		for _, user := range users {
+			if user.Role != model.RoleSuperAdmin {
+				filteredUsers = append(filteredUsers, user)
+			}
+		}
+		users = filteredUsers
+		// Adjust total count
+		if total > 0 {
+			total--
+		}
+	}
+
 	c.JSON(http.StatusOK, gin.H{
 		"data": users,
 		"pagination": gin.H{
@@ -117,6 +134,7 @@ func (h *UserHandler) GetAllUsers(c *gin.Context) {
 // @Param id path int true "User ID"
 // @Success 200 {object} map[string]interface{} "User data"
 // @Failure 400 {object} map[string]string "Bad request"
+// @Failure 403 {object} map[string]string "Forbidden"
 // @Failure 404 {object} map[string]string "User not found"
 // @Router /users/{id} [get]
 func (h *UserHandler) GetUser(c *gin.Context) {
@@ -131,6 +149,19 @@ func (h *UserHandler) GetUser(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		return
+	}
+
+	// Authorization check: prevent non-super_admin from viewing super_admin users
+	if user.Role == model.RoleSuperAdmin {
+		// Get requester role from context
+		requesterRole, exists := c.Get("user_role")
+		if !exists || requesterRole != model.RoleSuperAdmin {
+			c.JSON(http.StatusForbidden, gin.H{
+				"error":   "forbidden",
+				"message": "insufficient permissions to view this user",
+			})
+			return
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": user})
@@ -267,6 +298,33 @@ func (h *UserHandler) DeleteUser(c *gin.Context) {
 		return
 	}
 
+	// Get target user first to check authorization
+	targetUser, err := h.service.GetUserByID(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	// Authorization check: only super_admin can delete admin or super_admin users
+	requesterRole, exists := c.Get("user_role")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error":   "unauthorized",
+			"message": "invalid token",
+		})
+		return
+	}
+
+	if targetUser.Role == model.RoleSuperAdmin || targetUser.Role == model.RoleAdmin {
+		if requesterRole != model.RoleSuperAdmin {
+			c.JSON(http.StatusForbidden, gin.H{
+				"error":   "forbidden",
+				"message": "insufficient permissions to delete this user",
+			})
+			return
+		}
+	}
+
 	err = h.service.DeleteUser(userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -300,6 +358,34 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 		return
 	}
 
+	// Get target user first to check authorization
+	targetUser, err := h.service.GetUserByID(userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+
+	// Authorization check: prevent non-super_admin from updating super_admin or admin users
+	requesterRole, exists := c.Get("user_role")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error":   "unauthorized",
+			"message": "invalid token",
+		})
+		return
+	}
+
+	// Only super_admin can update super_admin or admin users
+	if targetUser.Role == model.RoleSuperAdmin || targetUser.Role == model.RoleAdmin {
+		if requesterRole != model.RoleSuperAdmin {
+			c.JSON(http.StatusForbidden, gin.H{
+				"error":   "forbidden",
+				"message": "insufficient permissions to update this user",
+			})
+			return
+		}
+	}
+
 	var req model.UpdateUserRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -328,6 +414,7 @@ func (h *UserHandler) UpdateUser(c *gin.Context) {
 // @Success 200 {object} map[string]interface{}
 // @Failure 400 {object} map[string]string
 // @Failure 401 {object} map[string]string
+// @Failure 403 {object} map[string]string
 // @Failure 404 {object} map[string]string
 // @Router /users/{id}/with-role [get]
 func (h *UserHandler) GetUserWithRole(c *gin.Context) {
@@ -341,6 +428,19 @@ func (h *UserHandler) GetUserWithRole(c *gin.Context) {
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
 		return
+	}
+
+	// Authorization check: prevent non-super_admin from viewing super_admin users
+	if userWithRole.Role.Name == model.RoleSuperAdmin {
+		// Get requester role from context
+		requesterRole, exists := c.Get("user_role")
+		if !exists || requesterRole != model.RoleSuperAdmin {
+			c.JSON(http.StatusForbidden, gin.H{
+				"error":   "forbidden",
+				"message": "insufficient permissions to view this user",
+			})
+			return
+		}
 	}
 
 	c.JSON(http.StatusOK, gin.H{"data": userWithRole})

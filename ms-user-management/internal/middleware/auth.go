@@ -14,7 +14,10 @@ func InternalAuth(internalToken string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token := c.GetHeader("X-Internal-Token")
 		if token == "" || token != internalToken {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "invalid or missing internal token",
+			})
 			c.Abort()
 			return
 		}
@@ -27,7 +30,10 @@ func JWTAuth(jwtSecret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "authorization header required"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "authorization header required",
+			})
 			c.Abort()
 			return
 		}
@@ -47,7 +53,10 @@ func JWTAuth(jwtSecret string) gin.HandlerFunc {
 		})
 
 		if err != nil || !token.Valid {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "invalid token",
+			})
 			c.Abort()
 			return
 		}
@@ -74,7 +83,10 @@ func JWTAuthWithRole(jwtSecret string, userRepo *repository.UserRepository, role
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "authorization header required"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "authorization header required",
+			})
 			c.Abort()
 			return
 		}
@@ -94,7 +106,10 @@ func JWTAuthWithRole(jwtSecret string, userRepo *repository.UserRepository, role
 		})
 
 		if err != nil || !token.Valid {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid token"})
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error":   "unauthorized",
+				"message": "invalid token",
+			})
 			c.Abort()
 			return
 		}
@@ -112,7 +127,10 @@ func JWTAuthWithRole(jwtSecret string, userRepo *repository.UserRepository, role
 			case int:
 				userID = v
 			default:
-				c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid user id in token"})
+				c.JSON(http.StatusUnauthorized, gin.H{
+					"error":   "unauthorized",
+					"message": "invalid token",
+				})
 				c.Abort()
 				return
 			}
@@ -121,7 +139,10 @@ func JWTAuthWithRole(jwtSecret string, userRepo *repository.UserRepository, role
 			// Load user to get role information
 			user, err := userRepo.FindByID(userID)
 			if err != nil {
-				c.JSON(http.StatusUnauthorized, gin.H{"error": "user not found"})
+				c.JSON(http.StatusUnauthorized, gin.H{
+					"error":   "unauthorized",
+					"message": "invalid token",
+				})
 				c.Abort()
 				return
 			}
