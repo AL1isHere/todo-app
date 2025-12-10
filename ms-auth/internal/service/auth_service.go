@@ -51,6 +51,7 @@ func (s *AuthService) Register(req *model.RegisterRequest) (*model.AuthResponse,
 		Username: req.Username,
 		Password: req.Password,
 		Name:     req.Name,
+		LastName: req.LastName,
 		Role:     role,
 	}
 
@@ -149,6 +150,7 @@ func (s *AuthService) RegisterSuperAdmin(req *model.RegisterRequest) (*model.Aut
 		Username: req.Username,
 		Password: req.Password,
 		Name:     req.Name,
+		LastName: req.LastName,
 		Role:     "super_admin", // Force super_admin role
 	}
 

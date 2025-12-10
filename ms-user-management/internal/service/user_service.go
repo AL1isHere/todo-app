@@ -77,6 +77,7 @@ func (s *UserService) CreateUser(req *model.CreateUserRequest) (*model.User, err
 		Username: req.Username,
 		Password: string(hashedPassword),
 		Name:     req.Name,
+		LastName: req.LastName,
 		Role:     roleName, // Backward compatibility
 		RoleID:   roleID,
 	}
@@ -171,6 +172,7 @@ func (s *UserService) GetUserWithRole(userID int) (*model.UserWithRole, error) {
 		Email:     user.Email,
 		Username:  user.Username,
 		Name:      user.Name,
+		LastName:  user.LastName,
 		Role:      *role,
 		CreatedAt: user.CreatedAt,
 		UpdatedAt: user.UpdatedAt,
@@ -194,6 +196,7 @@ func (s *UserService) GetUserWithPermissions(userID int) (*model.UserWithPermiss
 		Email:       user.Email,
 		Username:    user.Username,
 		Name:        user.Name,
+		LastName:    user.LastName,
 		Role:        roleWithPerms.Role,
 		Permissions: roleWithPerms.Permissions,
 		CreatedAt:   user.CreatedAt,
@@ -236,6 +239,9 @@ func (s *UserService) UpdateUser(userID int, req *model.UpdateUserRequest) (*mod
 	// Update fields if provided
 	if req.Name != "" {
 		user.Name = req.Name
+	}
+	if req.LastName != "" {
+		user.LastName = req.LastName
 	}
 	if req.Email != "" {
 		// Check if email is already taken by another user

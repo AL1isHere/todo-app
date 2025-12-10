@@ -29,6 +29,7 @@ type User struct {
 	Username  string    `gorm:"column:username;uniqueIndex;not null" json:"username"`
 	Password  string    `gorm:"column:password;not null" json:"-"`
 	Name      string    `gorm:"column:name;not null" json:"name"`
+	LastName  string    `gorm:"column:last_name;not null" json:"last_name"`
 	Role      string    `gorm:"column:role;type:varchar(20);default:'customer';check:role IN ('customer','agent','admin','super_admin')" json:"role"` // Kept for backward compatibility
 	RoleID    int       `gorm:"column:role_id;not null" json:"role_id"`
 	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime" json:"created_at"`
@@ -45,6 +46,7 @@ type UserWithRole struct {
 	Email     string    `json:"email"`
 	Username  string    `json:"username"`
 	Name      string    `json:"name"`
+	LastName  string    `json:"last_name"`
 	Role      Role      `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
@@ -56,6 +58,7 @@ type UserWithPermissions struct {
 	Email       string       `json:"email"`
 	Username    string       `json:"username"`
 	Name        string       `json:"name"`
+	LastName    string       `json:"last_name"`
 	Role        Role         `json:"role"`
 	Permissions []Permission `json:"permissions"`
 	CreatedAt   time.Time    `json:"created_at"`
@@ -67,6 +70,7 @@ type CreateUserRequest struct {
 	Username string `json:"username" binding:"required,min=3,max=50"`
 	Password string `json:"password" binding:"required,min=6"`
 	Name     string `json:"name" binding:"required"`
+	LastName string `json:"last_name" binding:"required"`
 	Role     string `json:"role" binding:"omitempty,oneof=customer agent admin super_admin"` // Backward compatibility
 	RoleID   int    `json:"role_id" binding:"omitempty,min=1"`                               // New RBAC
 }
@@ -86,6 +90,7 @@ type UserResponse struct {
 	Email     string    `json:"email"`
 	Username  string    `json:"username"`
 	Name      string    `json:"name"`
+	LastName  string    `json:"last_name"`
 	Role      string    `json:"role"`
 	RoleID    int       `json:"role_id"`
 	CreatedAt time.Time `json:"created_at"`
@@ -93,7 +98,8 @@ type UserResponse struct {
 }
 
 type UpdateUserRequest struct {
-	Name   string `json:"name" binding:"omitempty,min=1"`
-	Email  string `json:"email" binding:"omitempty,email"`
-	RoleID int    `json:"role_id" binding:"omitempty,min=1"`
+	Name     string `json:"name" binding:"omitempty,min=1"`
+	LastName string `json:"last_name" binding:"omitempty"`
+	Email    string `json:"email" binding:"omitempty,email"`
+	RoleID   int    `json:"role_id" binding:"omitempty,min=1"`
 }

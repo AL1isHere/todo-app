@@ -109,6 +109,7 @@ Authorization: Bearer <jwt_token>
   "username": "string (required, min 3 chars, max 50 chars)",
   "password": "string (required, min 6 chars)",
   "name": "string (required)",
+  "last_name": "string (required)",
   "role": "string (required: customer|agent|admin)"
 }
 ```
@@ -133,6 +134,7 @@ Authorization: Bearer <jwt_token>
       "email": "customer1@test.com",
       "username": "customer1",
       "name": "Customer One",
+      "last_name": "User",
       "role": "customer"
     }
   }
@@ -168,7 +170,8 @@ X-Super-Admin-Secret: <secret_key>
   "email": "string (required, email format)",
   "username": "string (required, min 3 chars, max 50 chars)",
   "password": "string (required, min 6 chars)",
-  "name": "string (required)"
+  "name": "string (required)",
+  "last_name": "string (required)"
 }
 ```
 
@@ -184,6 +187,7 @@ X-Super-Admin-Secret: <secret_key>
       "email": "superadmin@company.com",
       "username": "superadmin",
       "name": "Super Administrator",
+      "last_name": "Admin",
       "role": "super_admin"
     }
   }
@@ -215,6 +219,7 @@ Authorization: Bearer <jwt_token>
     "email": "customer1@test.com",
     "username": "customer1",
     "name": "Customer One",
+    "last_name": "User",
     "role": {
       "id": 1,
       "name": "customer",
@@ -277,6 +282,7 @@ Authorization: Bearer <jwt_token>
       "email": "user@test.com",
       "username": "user1",
       "name": "User One",
+      "last_name": "User",
       "role": "customer",
       "role_id": 1,
       "created_at": "2025-12-08T10:00:00Z",
@@ -308,6 +314,7 @@ Authorization: Bearer <jwt_token>
     "email": "user@test.com",
     "username": "user1",
     "name": "User One",
+    "last_name": "User",
     "role": "customer",
     "role_id": 1,
     "created_at": "2025-12-08T10:00:00Z",
@@ -333,6 +340,7 @@ Authorization: Bearer <jwt_token>
     "email": "user@test.com",
     "username": "user1",
     "name": "User One",
+    "last_name": "User",
     "role": {
       "id": 1,
       "name": "customer",
@@ -361,6 +369,7 @@ Authorization: Bearer <jwt_token>
 ```json
 {
   "name": "string (optional)",
+  "last_name": "string (optional)",
   "email": "string (optional, email format)"
 }
 ```
@@ -700,7 +709,7 @@ USER_SERVICE_URL=http://localhost:8081
 curl -X POST http://localhost:8080/auth/super \
   -H "Content-Type: application/json" \
   -H "X-Super-Admin-Secret: <secret>" \
-  -d '{"email": "superadmin@test.com", "password": "SuperPass123!", "name": "Super Admin"}'
+  -d '{"email": "superadmin@test.com", "username": "superadmin", "password": "SuperPass123!", "name": "Super", "last_name": "Admin"}'
 
 # 2. Login as Super Admin (with email)
 curl -X POST http://localhost:8080/auth/login \
@@ -716,13 +725,13 @@ curl -X POST http://localhost:8080/auth/login \
 curl -X POST http://localhost:8080/auth/register \
   -H "Authorization: Bearer $SUPERADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"email": "admin@test.com", "username": "admin", "password": "AdminPass123!", "name": "Admin", "role": "admin"}'
+  -d '{"email": "admin@test.com", "username": "admin", "password": "AdminPass123!", "name": "Admin", "last_name": "User", "role": "admin"}'
 
 # 4. Create Customer (as Admin)
 curl -X POST http://localhost:8080/auth/register \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"email": "customer@test.com", "username": "customer1", "password": "Pass123!", "name": "Customer", "role": "customer"}'
+  -d '{"email": "customer@test.com", "username": "customer1", "password": "Pass123!", "name": "Customer", "last_name": "One", "role": "customer"}'
 
 # 5. Get My Profile
 curl -X GET http://localhost:8081/users/me \
@@ -744,6 +753,16 @@ curl -X GET http://localhost:8081/roles \
 ---
 
 # Changelog
+
+## Version 2.2 (2025-12-10) - LastName Field & Authorization Fixes
+
+- ✨ **LastName field** added to User model (required)
+- 🔒 **Authorization fixes** - Prevent non-super_admin from viewing/modifying super_admin users
+- 🔒 **Authorization fixes** - Prevent non-admin from modifying admin/super_admin users
+- 🔒 **Authorization fixes** - Restrict list users to admin/super_admin only
+- 🔧 All user requests now support `last_name` field
+- 🔧 All user responses include `last_name`
+- 🐛 Fixed error message exposure in token validation
 
 ## Version 2.1 (2025-12-09) - Username Login & Enhanced Endpoints
 

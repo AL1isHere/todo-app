@@ -479,10 +479,11 @@ func (h *UserHandler) GetMyProfile(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{
 		"data": gin.H{
-			"id":       userWithRole.ID,
-			"email":    userWithRole.Email,
-			"username": userWithRole.Username,
-			"name":     userWithRole.Name,
+			"id":        userWithRole.ID,
+			"email":     userWithRole.Email,
+			"username":  userWithRole.Username,
+			"name":      userWithRole.Name,
+			"last_name": userWithRole.LastName,
 			"role": gin.H{
 				"id":          userWithRole.Role.ID,
 				"name":        userWithRole.Role.Name,

@@ -5,6 +5,7 @@ type RegisterRequest struct {
 	Username string `json:"username" binding:"required,min=3,max=50"`
 	Password string `json:"password" binding:"required,min=6"`
 	Name     string `json:"name" binding:"required"`
+	LastName string `json:"last_name" binding:"required"`
 	Role     string `json:"role" binding:"omitempty,oneof=customer agent admin super_admin"`
 }
 
@@ -23,6 +24,7 @@ type CreateUserRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 	Name     string `json:"name"`
+	LastName string `json:"last_name"`
 	Role     string `json:"role"` // customer, agent, admin, super_admin
 }
 
