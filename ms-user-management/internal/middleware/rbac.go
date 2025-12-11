@@ -17,34 +17,35 @@ func NewRBACMiddleware(roleRepo *repository.RoleRepository) *RBACMiddleware {
 	return &RBACMiddleware{roleRepo: roleRepo}
 }
 
-// RequireSuperAdmin middleware - only super_admin can access
+// RequireSuperAdmin middleware - only level 10 (super_admin) can access
 func RequireSuperAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Get user role from context (set by JWTAuth middleware)
-		roleInterface, exists := c.Get("user_role")
+		// Get user role level from context (set by JWTAuth middleware)
+		roleLevelInterface, exists := c.Get("user_role_level")
 		if !exists {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"error":   "unauthorized",
-				"message": "user role not found in context",
+				"message": "user role level not found in context",
 			})
 			c.Abort()
 			return
 		}
 
-		role, ok := roleInterface.(string)
+		roleLevel, ok := roleLevelInterface.(int)
 		if !ok {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"error":   "unauthorized",
-				"message": "invalid user role format",
+				"message": "invalid user role level format",
 			})
 			c.Abort()
 			return
 		}
 
-		if role != "super_admin" {
+		// Only level 10 (super_admin level) can access
+		if roleLevel < 10 {
 			c.JSON(http.StatusForbidden, gin.H{
 				"error":   "forbidden",
-				"message": "super_admin role required",
+				"message": "super admin role required (level 10)",
 			})
 			c.Abort()
 			return
@@ -54,33 +55,35 @@ func RequireSuperAdmin() gin.HandlerFunc {
 	}
 }
 
-// RequireAdmin middleware - admin and super_admin can access
+// RequireAdmin middleware - level 5+ (admin and super_admin) can access
 func RequireAdmin() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		roleInterface, exists := c.Get("user_role")
+		// Get user role level from context (set by JWTAuth middleware)
+		roleLevelInterface, exists := c.Get("user_role_level")
 		if !exists {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"error":   "unauthorized",
-				"message": "user role not found in context",
+				"message": "user role level not found in context",
 			})
 			c.Abort()
 			return
 		}
 
-		role, ok := roleInterface.(string)
+		roleLevel, ok := roleLevelInterface.(int)
 		if !ok {
 			c.JSON(http.StatusUnauthorized, gin.H{
 				"error":   "unauthorized",
-				"message": "invalid user role format",
+				"message": "invalid user role level format",
 			})
 			c.Abort()
 			return
 		}
 
-		if role != "admin" && role != "super_admin" {
+		// Only level 5+ (admin level or higher) can access
+		if roleLevel < 5 {
 			c.JSON(http.StatusForbidden, gin.H{
 				"error":   "forbidden",
-				"message": "admin role required",
+				"message": "admin role required (level 5+)",
 			})
 			c.Abort()
 			return

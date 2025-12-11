@@ -6,10 +6,13 @@ import (
 	"ms-auth/internal/handler"
 	"ms-auth/internal/jwt"
 	"ms-auth/internal/service"
+	customValidator "ms-auth/internal/validator"
 	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"github.com/go-playground/validator/v10"
 	"github.com/joho/godotenv"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
@@ -79,6 +82,11 @@ func main() {
 	jwtService := jwt.NewJWTService(jwtSecret, expiresIn)
 	authService := service.NewAuthService(userClient, jwtService)
 	authHandler := handler.NewAuthHandler(authService, superAdminSecret, jwtSecret)
+
+	// Register custom validators
+	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
+		customValidator.RegisterCustomValidators(v)
+	}
 
 	// Setup Gin
 	r := gin.Default()

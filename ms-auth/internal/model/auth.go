@@ -2,10 +2,10 @@ package model
 
 type RegisterRequest struct {
 	Email    string `json:"email" binding:"required,email"`
-	Username string `json:"username" binding:"required,min=3,max=50"`
+	Username string `json:"username" binding:"required,min=3,max=50,notblank"`
 	Password string `json:"password" binding:"required,min=6"`
-	Name     string `json:"name" binding:"required"`
-	LastName string `json:"last_name" binding:"required"`
+	Name     string `json:"name" binding:"required,notblank"`
+	LastName string `json:"last_name" binding:"required,notblank"`
 	Role     string `json:"role" binding:"omitempty,oneof=customer agent admin super_admin"`
 }
 

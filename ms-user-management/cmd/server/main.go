@@ -7,9 +7,12 @@ import (
 	"ms-user-management/internal/middleware"
 	"ms-user-management/internal/repository"
 	"ms-user-management/internal/service"
+	customValidator "ms-user-management/internal/validator"
 	"os"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"github.com/go-playground/validator/v10"
 	"github.com/joho/godotenv"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
@@ -82,15 +85,21 @@ func main() {
 	userService := service.NewUserService(userRepo, roleRepo)
 	roleService := service.NewRoleService(roleRepo, permRepo, userRepo)
 	permService := service.NewPermissionService(permRepo)
+	authService := service.NewAuthorizationService(userRepo, roleRepo, permRepo)
 
 	// Initialize handlers
-	userHandler := handler.NewUserHandler(userService)
+	userHandler := handler.NewUserHandler(userService, authService)
 	roleHandler := handler.NewRoleHandler(roleService)
 	permHandler := handler.NewPermissionHandler(permService)
 
 	// Initialize RBAC middleware (for permission-based access control)
 	// Uncomment if you need permission-based middleware:
 	// rbacMiddleware := middleware.NewRBACMiddleware(roleRepo)
+
+	// Register custom validators
+	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
+		customValidator.RegisterCustomValidators(v)
+	}
 
 	// Setup Gin
 	r := gin.Default()

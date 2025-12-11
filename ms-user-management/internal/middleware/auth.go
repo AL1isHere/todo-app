@@ -151,6 +151,12 @@ func JWTAuthWithRole(jwtSecret string, userRepo *repository.UserRepository, role
 			c.Set("user_role", user.Role)      // Role name (string) for backward compatibility
 			c.Set("user_role_id", user.RoleID) // Role ID (int) for RBAC
 
+			// Load role details to get role level
+			role, err := roleRepo.GetByID(user.RoleID)
+			if err == nil {
+				c.Set("user_role_level", role.Level) // Role level (int) for level-based authorization
+			}
+
 			// Optionally load and cache permissions (for performance)
 			// Uncomment if you want to cache permissions in context
 			/*

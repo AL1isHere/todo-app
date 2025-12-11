@@ -30,7 +30,7 @@ type User struct {
 	Password  string    `gorm:"column:password;not null" json:"-"`
 	Name      string    `gorm:"column:name;not null" json:"name"`
 	LastName  string    `gorm:"column:last_name;not null" json:"last_name"`
-	Role      string    `gorm:"column:role;type:varchar(20);default:'customer';check:role IN ('customer','agent','admin','super_admin')" json:"role"` // Kept for backward compatibility
+	Role      string    `gorm:"column:role;type:varchar(50);default:'customer'" json:"role"` // Kept for backward compatibility
 	RoleID    int       `gorm:"column:role_id;not null" json:"role_id"`
 	CreatedAt time.Time `gorm:"column:created_at;autoCreateTime" json:"created_at"`
 	UpdatedAt time.Time `gorm:"column:updated_at;autoCreateTime;autoUpdateTime" json:"updated_at"`
@@ -67,10 +67,10 @@ type UserWithPermissions struct {
 
 type CreateUserRequest struct {
 	Email    string `json:"email" binding:"required,email"`
-	Username string `json:"username" binding:"required,min=3,max=50"`
+	Username string `json:"username" binding:"required,min=3,max=50,notblank"`
 	Password string `json:"password" binding:"required,min=6"`
-	Name     string `json:"name" binding:"required"`
-	LastName string `json:"last_name" binding:"required"`
+	Name     string `json:"name" binding:"required,notblank"`
+	LastName string `json:"last_name" binding:"required,notblank"`
 	Role     string `json:"role" binding:"omitempty,oneof=customer agent admin super_admin"` // Backward compatibility
 	RoleID   int    `json:"role_id" binding:"omitempty,min=1"`                               // New RBAC
 }

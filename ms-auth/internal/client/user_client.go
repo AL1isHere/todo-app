@@ -45,6 +45,21 @@ func (c *UserClient) CreateUser(req *model.CreateUserRequest) (interface{}, erro
 
 	if resp.StatusCode != http.StatusCreated {
 		bodyBytes, _ := io.ReadAll(resp.Body)
+		
+		// Try to parse error response to extract clean error message
+		var errorResp map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &errorResp); err == nil {
+			// If we have a clean error message, return it
+			if errMsg, ok := errorResp["error"].(string); ok {
+				return nil, fmt.Errorf("%s", errMsg)
+			}
+			// If we have a message field, use that
+			if msg, ok := errorResp["message"].(string); ok {
+				return nil, fmt.Errorf("%s", msg)
+			}
+		}
+		
+		// Fallback to raw body if parsing fails
 		return nil, fmt.Errorf("failed to create user: %s", string(bodyBytes))
 	}
 
@@ -78,6 +93,21 @@ func (c *UserClient) ValidateUser(req *model.ValidateUserRequest) (*model.Valida
 
 	if resp.StatusCode != http.StatusOK {
 		bodyBytes, _ := io.ReadAll(resp.Body)
+		
+		// Try to parse error response to extract clean error message
+		var errorResp map[string]interface{}
+		if err := json.Unmarshal(bodyBytes, &errorResp); err == nil {
+			// If we have a clean error message, return it
+			if errMsg, ok := errorResp["error"].(string); ok {
+				return nil, fmt.Errorf("%s", errMsg)
+			}
+			// If we have a message field, use that
+			if msg, ok := errorResp["message"].(string); ok {
+				return nil, fmt.Errorf("%s", msg)
+			}
+		}
+		
+		// Fallback to raw body if parsing fails
 		return nil, fmt.Errorf("failed to validate user: %s", string(bodyBytes))
 	}
 

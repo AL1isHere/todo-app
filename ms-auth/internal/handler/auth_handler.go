@@ -6,6 +6,7 @@ import (
 	"ms-auth/internal/service"
 	"ms-auth/internal/utils"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -97,7 +98,15 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 	result, err := h.service.Register(&req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		errMsg := err.Error()
+		
+		// Return appropriate status code based on error message
+		if strings.Contains(errMsg, "already exists") {
+			c.JSON(http.StatusConflict, gin.H{"error": errMsg})
+			return
+		}
+		
+		c.JSON(http.StatusInternalServerError, gin.H{"error": errMsg})
 		return
 	}
 
@@ -168,7 +177,15 @@ func (h *AuthHandler) RegisterSuperAdmin(c *gin.Context) {
 
 	result, err := h.service.RegisterSuperAdmin(&req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		errMsg := err.Error()
+		
+		// Return appropriate status code based on error message
+		if strings.Contains(errMsg, "already exists") {
+			c.JSON(http.StatusConflict, gin.H{"error": errMsg})
+			return
+		}
+		
+		c.JSON(http.StatusInternalServerError, gin.H{"error": errMsg})
 		return
 	}
 
