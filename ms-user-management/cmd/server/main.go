@@ -8,7 +8,9 @@ import (
 	"ms-user-management/internal/repository"
 	"ms-user-management/internal/service"
 	customValidator "ms-user-management/internal/validator"
+	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -206,7 +208,25 @@ func main() {
 	log.Println("   • /users/me/*       → Authenticated users (own data)")
 	log.Println("================================================================================")
 
-	if err := r.Run(":" + port); err != nil {
+	// Server configuration for production
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "0.0.0.0" // Accept external connections
+	}
+	
+	addr := host + ":" + port
+	log.Printf("🚀 User Management Service starting on %s", addr)
+	
+	srv := &http.Server{
+		Addr:           addr,
+		Handler:        r,
+		ReadTimeout:    30 * time.Second,
+		WriteTimeout:   30 * time.Second,
+		IdleTimeout:    120 * time.Second,
+		MaxHeaderBytes: 1 << 20, // 1 MB
+	}
+	
+	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("❌ Failed to start server: %v", err)
 	}
 }

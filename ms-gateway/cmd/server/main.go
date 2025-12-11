@@ -4,7 +4,9 @@ import (
 	"log"
 	"ms-gateway/internal/middleware"
 	"ms-gateway/internal/proxy"
+	"net/http"
 	"os"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -86,14 +88,29 @@ func main() {
 		permissionGroup.Any("/*path", serviceProxy.HandleUser) // Handle /permissions/*
 	}
 
-	// Start server
-	log.Printf("Gateway Service starting on port %s", port)
+	// Start server with production configuration
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "0.0.0.0" // Accept external connections
+	}
+	
+	addr := host + ":" + port
+	log.Printf("Gateway Service starting on %s", addr)
 	log.Printf("Routing /auth/* -> %s", authServiceURL)
 	log.Printf("Routing /users/* -> %s", userServiceURL)
 	log.Printf("Routing /roles/* -> %s", userServiceURL)
 	log.Printf("Routing /permissions/* -> %s", userServiceURL)
 	
-	if err := r.Run(":" + port); err != nil {
+	srv := &http.Server{
+		Addr:           addr,
+		Handler:        r,
+		ReadTimeout:    30 * time.Second,
+		WriteTimeout:   30 * time.Second,
+		IdleTimeout:    120 * time.Second,
+		MaxHeaderBytes: 1 << 20, // 1 MB
+	}
+	
+	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }

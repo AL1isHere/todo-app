@@ -7,6 +7,7 @@ import (
 	"ms-auth/internal/jwt"
 	"ms-auth/internal/service"
 	customValidator "ms-auth/internal/validator"
+	"net/http"
 	"os"
 	"time"
 
@@ -102,9 +103,26 @@ func main() {
 	// Register routes
 	authHandler.RegisterRoutes(r)
 
-	// Start server
-	log.Printf("Auth Service starting on port %s", port)
-	if err := r.Run(":" + port); err != nil {
+	// Start server with production settings
+	host := os.Getenv("HOST")
+	if host == "" {
+		host = "0.0.0.0" // Default to accept external connections
+	}
+	
+	addr := host + ":" + port
+	log.Printf("Auth Service starting on %s", addr)
+	
+	// Use http.Server for better control over timeouts
+	srv := &http.Server{
+		Addr:           addr,
+		Handler:        r,
+		ReadTimeout:    30 * time.Second,
+		WriteTimeout:   30 * time.Second,
+		IdleTimeout:    120 * time.Second,
+		MaxHeaderBytes: 1 << 20, // 1 MB
+	}
+	
+	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
 }
