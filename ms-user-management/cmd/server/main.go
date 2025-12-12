@@ -139,10 +139,10 @@ func main() {
 		users := protected.Group("/users")
 		{
 			// /me routes must come before /:id to avoid parameter matching
-			users.GET("/me", userHandler.GetMyProfile)               // Get own profile
+			users.GET("/me", userHandler.GetMyProfile)                 // Get own profile
 			users.GET("/me/permissions", userHandler.GetMyPermissions) // Get own permissions
-			users.GET("/:id/with-role", userHandler.GetUserWithRole) // Get user with role details
-			users.GET("/:id", userHandler.GetUser)                   // Get user by ID
+			users.GET("/:id/with-role", userHandler.GetUserWithRole)   // Get user with role details
+			users.GET("/:id", userHandler.GetUser)                     // Get user by ID
 		}
 
 		// ====================================================================
@@ -152,10 +152,15 @@ func main() {
 		admin.Use(middleware.RequireAdmin())
 		{
 			// User management
-			admin.GET("/users", userHandler.GetAllUsers)                   // List all users (admin only)
-			admin.PUT("/users/:id", userHandler.UpdateUser)                // Update user
-			admin.DELETE("/users/:id", userHandler.DeleteUser)             // Delete user
+			admin.GET("/users", userHandler.GetAllUsers)                        // List all users
+			admin.PUT("/users/:id", userHandler.UpdateUser)                     // Update user
+			admin.DELETE("/users/:id", userHandler.DeleteUser)                  // Delete user
 			admin.GET("/users/:id/permissions", userHandler.GetUserPermissions) // Get user permissions
+			admin.POST("/users", userHandler.CreateUserByAdmin)                 // Create user (customer/agent only)
+
+			// Role read access (admin can view roles)
+			admin.GET("/roles", roleHandler.GetAllRoles)     // List all roles
+			admin.GET("/roles/:id", roleHandler.GetRoleByID) // Get role by ID
 		}
 
 		// ====================================================================
@@ -164,8 +169,14 @@ func main() {
 		superAdmin := protected.Group("")
 		superAdmin.Use(middleware.RequireSuperAdmin())
 		{
-			// Role management
-			roleHandler.RegisterRoutes(superAdmin)
+			// Role management (create, update, delete)
+			superAdmin.POST("/roles", roleHandler.CreateRole)                          // Create role
+			superAdmin.GET("/roles/:id/details", roleHandler.GetRoleWithPermissions)   // Get role with permissions
+			superAdmin.PUT("/roles/:id", roleHandler.UpdateRole)                       // Update role
+			superAdmin.DELETE("/roles/:id", roleHandler.DeleteRole)                    // Delete role
+			superAdmin.POST("/roles/:id/permissions", roleHandler.AssignPermissions)   // Assign permissions
+			superAdmin.DELETE("/roles/:id/permissions", roleHandler.RemovePermissions) // Remove permissions
+			superAdmin.GET("/roles/:id/permissions", roleHandler.GetRolePermissions)   // Get role permissions
 
 			// Permission management
 			permHandler.RegisterRoutes(superAdmin)
@@ -200,12 +211,14 @@ func main() {
 	log.Println("   ✓ 22 default permissions")
 	log.Println("================================================================================")
 	log.Println("📋 Protected Routes:")
-	log.Println("   • /roles/*          → Super Admin only")
-	log.Println("   • /permissions/*    → Super Admin only")
-	log.Println("   • /users/:id/role   → Super Admin only")
-	log.Println("   • /users/:id        → Admin & Super Admin")
-	log.Println("   • /users/me         → Authenticated users (own profile)")
-	log.Println("   • /users/me/*       → Authenticated users (own data)")
+	log.Println("   • GET /roles, GET /roles/:id   → Admin & Super Admin")
+	log.Println("   • POST/PUT/DELETE /roles/*     → Super Admin only")
+	log.Println("   • /permissions/*               → Super Admin only")
+	log.Println("   • /users/:id/role              → Super Admin only")
+	log.Println("   • POST /users                  → Admin & Super Admin (customer/agent only)")
+	log.Println("   • /users/:id                   → Admin & Super Admin")
+	log.Println("   • /users/me                    → Authenticated users (own profile)")
+	log.Println("   • /users/me/*                  → Authenticated users (own data)")
 	log.Println("================================================================================")
 
 	// Server configuration for production
@@ -213,10 +226,10 @@ func main() {
 	if host == "" {
 		host = "0.0.0.0" // Accept external connections
 	}
-	
+
 	addr := host + ":" + port
 	log.Printf("🚀 User Management Service starting on %s", addr)
-	
+
 	srv := &http.Server{
 		Addr:           addr,
 		Handler:        r,
@@ -225,7 +238,7 @@ func main() {
 		IdleTimeout:    120 * time.Second,
 		MaxHeaderBytes: 1 << 20, // 1 MB
 	}
-	
+
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("❌ Failed to start server: %v", err)
 	}

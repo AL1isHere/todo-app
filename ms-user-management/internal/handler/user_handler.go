@@ -50,6 +50,64 @@ func (h *UserHandler) CreateUser(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{"data": user})
 }
 
+// CreateUserByAdmin handles POST /users (admin only)
+// @Summary Create new user (Admin)
+// @Description Create a new user with customer or agent role only (admin/super_admin)
+// @Tags Users
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body model.CreateUserRequest true "Create user request"
+// @Success 201 {object} map[string]interface{} "User created successfully"
+// @Failure 400 {object} map[string]string "Bad request"
+// @Failure 403 {object} map[string]string "Forbidden - can only create customer or agent"
+// @Failure 500 {object} map[string]string "Internal server error"
+// @Router /users [post]
+func (h *UserHandler) CreateUserByAdmin(c *gin.Context) {
+	var req model.CreateUserRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Admin can only create customer or agent users
+	// Check by role name (backward compatibility)
+	if req.Role != "" && req.Role != "customer" && req.Role != "agent" {
+		c.JSON(http.StatusForbidden, gin.H{
+			"error":   "forbidden",
+			"message": "admin can only create users with customer or agent role",
+		})
+		return
+	}
+
+	// Check by role_id (new RBAC system)
+	// Role IDs: 1=customer, 2=agent, 3=admin, 4=super_admin
+	if req.RoleID != 0 && req.RoleID != 1 && req.RoleID != 2 {
+		c.JSON(http.StatusForbidden, gin.H{
+			"error":   "forbidden",
+			"message": "admin can only create users with customer (role_id=1) or agent (role_id=2) role",
+		})
+		return
+	}
+
+	// If no role specified, default to customer
+	if req.Role == "" && req.RoleID == 0 {
+		req.Role = "customer"
+		req.RoleID = 1
+	}
+
+	user, err := h.service.CreateUser(&req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "user created successfully",
+		"data":    user,
+	})
+}
+
 // ValidateUser handles POST /internal/users/validate (internal only)
 // @Summary Validate user credentials
 // @Description Validate user email and password (internal service call)
@@ -587,11 +645,11 @@ func (h *UserHandler) RegisterRoutes(r *gin.Engine, internalToken, jwtSecret str
 	users.Use(middleware.JWTAuth(jwtSecret))
 	{
 		users.GET("/:id", h.GetUser)
-		users.GET("/:id/with-role", h.GetUserWithRole)     // Get user with role details
-		users.PUT("/:id", h.UpdateUser)                 // Update user (admin/super_admin)
+		users.GET("/:id/with-role", h.GetUserWithRole)      // Get user with role details
+		users.PUT("/:id", h.UpdateUser)                     // Update user (admin/super_admin)
 		users.GET("/:id/permissions", h.GetUserPermissions) // Get user permissions (admin/super_admin)
 		users.GET("/me/permissions", h.GetMyPermissions)    // Get own permissions
-		
+
 		// Role management (super_admin only - will be protected by middleware in main.go)
 		users.PUT("/:id/role", h.ChangeUserRole) // Change user role (super_admin)
 	}
