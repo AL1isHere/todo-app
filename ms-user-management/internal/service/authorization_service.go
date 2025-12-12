@@ -203,7 +203,7 @@ func (s *AuthorizationService) FilterUsersForRequester(requesterID int, users []
 		return users, nil
 	}
 
-	// Filter out users with equal or higher level
+	// Filter out users with higher level than requester
 	filtered := make([]*model.User, 0)
 	for _, user := range users {
 		userRole, err := s.roleRepo.GetByID(user.RoleID)
@@ -211,8 +211,10 @@ func (s *AuthorizationService) FilterUsersForRequester(requesterID int, users []
 			continue // Skip if role not found
 		}
 
-		// Only include users with lower level
-		if userRole.Level < requesterRole.Level {
+		// Include users with level equal or lower than requester
+		// Admin (level 5) can see: customer (1), agent (2), admin (5)
+		// Admin (level 5) CANNOT see: super_admin (10)
+		if userRole.Level <= requesterRole.Level {
 			filtered = append(filtered, user)
 		}
 	}
